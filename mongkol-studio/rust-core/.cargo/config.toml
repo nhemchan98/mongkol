@@ -1,0 +1,10 @@
+[build]
+rustflags = [
+  "--remap-path-prefix=D:\\My Coding\\photoslide\\mongkol-studio=/src",
+  "--remap-path-prefix=d:\\My Coding\\photoslide\\mongkol-studio=/src",
+  "--remap-path-prefix=C:\\Users\\Chan_IT\\.cargo=/cargo",
+  "--remap-path-prefix=C:\\Users\\Chan_IT\\.rustup=/rustup",
+  "--remap-path-prefix=C:\\Users\\VANNTHAN\\Desktop\\photoslide\\mongkol-studio=/src",
+  "--remap-path-prefix=C:\\Users\\VANNTHAN\\.cargo=/cargo",
+  "--remap-path-prefix=C:\\Users\\VANNTHAN\\.rustup=/rustup"
+]

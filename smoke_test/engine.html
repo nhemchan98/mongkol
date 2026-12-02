@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<title>Khmer Wedding Slideshow Smoke Test Engine</title>
+<style>
+  @font-face {
+    font-family: 'KhmerMuol';
+    src: url('/fonts/KhmerOSmuol.ttf') format('truetype');
+  }
+  @font-face {
+    font-family: 'KhmerMuolPali';
+    src: url('/fonts/KhmerOSmuolpali.ttf') format('truetype');
+  }
+  @font-face {
+    font-family: 'KhmerBattambang';
+    src: url('/fonts/KhmerOSbattambang.ttf') format('truetype');
+  }
+  @font-face {
+    font-family: 'KhmerSiemreap';
+    src: url('/fonts/KhmerOSsiemreap.ttf') format('truetype');
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #000;
+  }
+  canvas {
+    display: block;
+    width: 1920px;
+    height: 1080px;
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1920" height="1080"></canvas>
+<script>
+const W = 1920, H = 1080;
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+function mulberry32(a) {
+  return function() {
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOutCubic = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeInOutSine = t => -(Math.cos(Math.PI * clamp(t)) - 1) / 2;
+const easeOutBack = t => {
+  const c1 = 1.70158, c3 = c1 + 1;
+  const x = clamp(t);
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+};
+
+const rng = mulberry32(20260313);
+const PETALS = Array.from({ length: 55 }, () => ({
+  x: rng() * W * 1.2 - W * 0.1,
+  y: rng() * H,
+  size: 12 + rng() * 20,
+  speedY: 42 + rng() * 55,
+  speedX: -28 - rng() * 42,
+  phase: rng() * Math.PI * 2,
+  rotSpeed: (rng() - 0.5) * 2.2,
+  hue: 335 + rng() * 20,
+  alpha: 0.55 + rng() * 0.4
+}));
+
+const GOLD_LEAVES = Array.from({ length: 42 }, () => ({
+  x: rng() * W * 1.2,
+  y: rng() * H,
+  size: 14 + rng() * 22,
+  speedY: 35 + rng() * 48,
+  speedX: -35 - rng() * 35,
+  phase: rng() * Math.PI * 2,
+  rotSpeed: (rng() - 0.5) * 1.8,
+  alpha: 0.6 + rng() * 0.35
+}));
+
+const SPARKLES = Array.from({ length: 90 }, () => ({
+  x: rng() * W,
+  y: rng() * H,
+  r: 1.5 + rng() * 4.5,
+  speedY: -10 - rng() * 22,
+  speedX: (rng() - 0.5) * 12,
+  phase: rng() * Math.PI * 2,
+  freq: 1.5 + rng() * 3.0,
+  isStar: rng() > 0.55
+}));
+
+const BOKEH = Array.from({ length: 28 }, () => ({
+  x: rng() * W,
+  y: rng() * H,
+  r: 25 + rng() * 85,
+  speedY: -6 - rng() * 14,
+  speedX: (rng() - 0.5) * 10,
+  phase: rng() * Math.PI * 2,
+  alpha: 0.08 + rng() * 0.14
+}));
+
+const STARS = Array.from({ length: 140 }, () => ({
+  x: rng() * W,
+  y: rng() * H * 0.85,
+  r: 0.8 + rng() * 2.4,
+  phase: rng() * Math.PI * 2,
+  freq: 1.2 + rng() * 3.5
+}));
+
+const IMAGES = {};
+const IMAGE_FILES = {
+  groom: '/assets/groom.jpg',
+  bride: '/assets/bride.jpg',
+  couple1: '/assets/couple1.jpg',
+  couple2: '/assets/couple2.jpg',
+  couple3: '/assets/couple3.jpg'
+};
+
+window.assetsReady = false;
+async function loadAllAssets() {
+  const promises = Object.entries(IMAGE_FILES).map(([key, url]) => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => { IMAGES[key] = img; resolve(); };
+    img.onerror = reject;
+    img.src = url;
+  }));
+  await Promise.all(promises);
+  await document.fonts.ready;
+  window.assetsReady = true;
+}
+loadAllAssets();
+
+function drawImageCover(img, x, y, w, h, zoom = 1.0, panX = 0, panY = 0, focusY = 0.35) {
+  if (!img) return;
+  const imgAspect = img.width / img.height;
+  const boxAspect = w / h;
+  let drawW, drawH;
+  if (imgAspect > boxAspect) {
+    drawH = h * zoom;
+    drawW = drawH * imgAspect;
+  } else {
+    drawW = w * zoom;
+    drawH = drawW / imgAspect;
+  }
+  const dx = x + (w - drawW) * 0.5 + panX;
+  const dy = y + (h - drawH) * focusY + panY;
+  ctx.drawImage(img, dx, dy, drawW, drawH);
+}
+
+function drawBlurredBackdrop(img, zoom = 1.12, darkness = 0.45, tint = null) {
+  ctx.save();
+  ctx.filter = 'blur(26px) saturate(1.15)';
+  drawImageCover(img, -40, -40, W + 80, H + 80, zoom, 0, 0, 0.5);
+  ctx.filter = 'none';
+  if (tint) {
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const vig = ctx.createRadialGradient(W/2, H/2, H * 0.25, W/2, H/2, W * 0.72);
+  vig.addColorStop(0, `rgba(0,0,0,${darkness * 0.45})`);
+  vig.addColorStop(1, `rgba(0,0,0,${Math.min(0.88, darkness + 0.35)})`);
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+function drawGoldText(text, x, y, font, t, opts = {}) {
+  const {
+    align = 'center',
+    scale = 1,
+    alpha = 1,
+    palette = 'gold',
+    sweep = true,
+    shadowBlur = 24
+  } = opts;
+
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha);
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.font = font;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+
+  const metrics = ctx.measureText(text);
+  const textW = metrics.width;
+  const fontSize = parseInt(font.match(/(\d+)px/)?.[1] || '64', 10);
+
+  ctx.save();
+  ctx.shadowColor = palette === 'silver' ? 'rgba(130,190,255,0.6)' : 'rgba(0,0,0,0.75)';
+  ctx.shadowBlur = shadowBlur;
+  ctx.shadowOffsetY = 8;
+  ctx.fillStyle = palette === 'silver' ? '#1c2b4a' : '#3a1f00';
+  ctx.fillText(text, 0, 4);
+  ctx.restore();
+
+  ctx.fillStyle = palette === 'silver' ? '#4a6085' : '#6b4200';
+  ctx.fillText(text, 0, 3);
+  ctx.fillStyle = palette === 'silver' ? '#6c85ad' : '#8f5d00';
+  ctx.fillText(text, 0, 1.5);
+
+  const grad = ctx.createLinearGradient(0, -fontSize * 0.65, 0, fontSize * 0.55);
+  if (palette === 'silver') {
+    grad.addColorStop(0.0, '#ffffff');
+    grad.addColorStop(0.3, '#dcecff');
+    grad.addColorStop(0.55, '#a8c6eb');
+    grad.addColorStop(0.8, '#eef6ff');
+    grad.addColorStop(1.0, '#7c9bc4');
+  } else if (palette === 'rose') {
+    grad.addColorStop(0.0, '#fff7e8');
+    grad.addColorStop(0.3, '#ffd9a8');
+    grad.addColorStop(0.55, '#e89d6b');
+    grad.addColorStop(0.8, '#ffe6c7');
+    grad.addColorStop(1.0, '#a85a32');
+  } else {
+    grad.addColorStop(0.0, '#fffce0');
+    grad.addColorStop(0.28, '#ffe17d');
+    grad.addColorStop(0.52, '#d49b1a');
+    grad.addColorStop(0.75, '#fff0a8');
+    grad.addColorStop(1.0, '#9e6b00');
+  }
+
+  ctx.lineWidth = Math.max(2, fontSize * 0.045);
+  ctx.strokeStyle = palette === 'silver' ? 'rgba(40,60,95,0.85)' : 'rgba(85,48,0,0.85)';
+  ctx.lineJoin = 'round';
+  ctx.strokeText(text, 0, 0);
+  ctx.fillStyle = grad;
+  ctx.fillText(text, 0, 0);
+
+  if (sweep) {
+    const sweepCycle = (t * 0.55) % 2.6;
+    if (sweepCycle < 1.2) {
+      const p = sweepCycle / 1.2;
+      let startX = align === 'center' ? -textW / 2 : (align === 'left' ? 0 : -textW);
+      const sx = startX + lerp(-120, textW + 120, p);
+      const sg = ctx.createLinearGradient(sx - 90, -fontSize, sx + 90, fontSize);
+      sg.addColorStop(0, 'rgba(255,255,255,0)');
+      sg.addColorStop(0.45, 'rgba(255,255,240,0.12)');
+      sg.addColorStop(0.5, 'rgba(255,255,255,0.85)');
+      sg.addColorStop(0.55, 'rgba(255,255,240,0.12)');
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sg;
+      ctx.fillText(text, 0, 0);
+    }
+  }
+  ctx.restore();
+}
+
+function drawElegantText(text, x, y, font, color, alpha = 1, align = 'center', shadow = true) {
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha);
+  ctx.font = font;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  if (shadow) {
+    ctx.shadowColor = 'rgba(0,0,0,0.7)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 3;
+  }
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function drawGoldDivider(x, y, width, alpha = 1, color = '#f5d27a') {
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha);
+  ctx.translate(x, y);
+  const half = width / 2;
+  const g = ctx.createLinearGradient(-half, 0, half, 0);
+  g.addColorStop(0, 'rgba(245,210,122,0)');
+  g.addColorStop(0.25, color);
+  g.addColorStop(0.5, '#fff6d6');
+  g.addColorStop(0.75, color);
+  g.addColorStop(1, 'rgba(245,210,122,0)');
+  ctx.strokeStyle = g;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-half, 0);
+  ctx.lineTo(-18, 0);
+  ctx.moveTo(18, 0);
+  ctx.lineTo(half, 0);
+  ctx.stroke();
+
+  ctx.fillStyle = '#fff5cc';
+  ctx.beginPath();
+  ctx.moveTo(0, -9);
+  ctx.lineTo(10, 0);
+  ctx.lineTo(0, 9);
+  ctx.lineTo(-10, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  for (const dir of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(dir * 26, 0, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBlossom(x, y, radius, rot = 0, color1 = '#ffd1e3', color2 = '#f08db5') {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  for (let i = 0; i < 5; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI * 2) / 5);
+    const pg = ctx.createRadialGradient(0, -radius * 0.4, radius * 0.05, 0, -radius * 0.55, radius * 0.65);
+    pg.addColorStop(0, '#fff5f8');
+    pg.addColorStop(0.55, color1);
+    pg.addColorStop(1, color2);
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-radius * 0.45, -radius * 0.35, -radius * 0.38, -radius * 1.05, 0, -radius * 0.92);
+    ctx.bezierCurveTo(radius * 0.38, -radius * 1.05, radius * 0.45, -radius * 0.35, 0, 0);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.fillStyle = '#f5c242';
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawLeaf(x, y, size, rot, color = '#e8c05a', alpha = 1) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  const g = ctx.createLinearGradient(-size, 0, size, 0);
+  g.addColorStop(0, '#a67412');
+  g.addColorStop(0.5, '#ffe794');
+  g.addColorStop(1, color);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-size, 0);
+  ctx.quadraticCurveTo(0, -size * 0.58, size, 0);
+  ctx.quadraticCurveTo(0, size * 0.58, -size, 0);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawKhmerCorners(alpha = 1, color = '#f2c96b') {
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha);
+  const corners = [
+    [45, 45, 1, 1],
+    [W - 45, 45, -1, 1],
+    [45, H - 45, 1, -1],
+    [W - 45, H - 45, -1, -1]
+  ];
+  for (const [cx, cy, sx, sy] of corners) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sx, sy);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = 'rgba(242,201,107,0.5)';
+    ctx.shadowBlur = 12;
+
+    ctx.beginPath();
+    ctx.moveTo(0, 150); ctx.lineTo(0, 0); ctx.lineTo(190, 0);
+    ctx.stroke();
+
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(14, 125); ctx.lineTo(14, 14); ctx.lineTo(160, 14);
+    ctx.stroke();
+
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(14, 75);
+    ctx.bezierCurveTo(38, 65, 52, 42, 42, 22);
+    ctx.bezierCurveTo(68, 32, 95, 22, 115, 14);
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff3c4';
+    ctx.beginPath();
+    ctx.moveTo(28, 18); ctx.lineTo(38, 28); ctx.lineTo(28, 38); ctx.lineTo(18, 28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawOrnateCircleFrame(cx, cy, r, img, t, opts = {}) {
+  const { zoom = 1.08, focusY = 0.25, style = 'gold', floral = true, baroque = false } = opts;
+  ctx.save();
+
+  const glow = ctx.createRadialGradient(cx, cy, r * 0.85, cx, cy, r * 1.28);
+  glow.addColorStop(0, style === 'silver' ? 'rgba(180,220,255,0.45)' : 'rgba(255,215,110,0.45)');
+  glow.addColorStop(1, 'rgba(255,215,110,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 1.28, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.closePath();
+  ctx.clip();
+  drawImageCover(img, cx - r, cy - r, r * 2, r * 2, zoom, Math.sin(t * 0.35) * 12, 0, focusY);
+
+  const iv = ctx.createRadialGradient(cx, cy, r * 0.72, cx, cy, r);
+  iv.addColorStop(0, 'rgba(0,0,0,0)');
+  iv.addColorStop(1, 'rgba(40,20,0,0.28)');
+  ctx.fillStyle = iv;
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  ctx.restore();
+
+  const rg = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  if (style === 'silver') {
+    rg.addColorStop(0, '#ffffff');
+    rg.addColorStop(0.3, '#c8e1ff');
+    rg.addColorStop(0.55, '#6b8fc4');
+    rg.addColorStop(0.8, '#eef6ff');
+    rg.addColorStop(1, '#8fb2e0');
+  } else {
+    rg.addColorStop(0, '#fff7cc');
+    rg.addColorStop(0.28, '#f0c34e');
+    rg.addColorStop(0.5, '#9e6b08');
+    rg.addColorStop(0.75, '#ffe794');
+    rg.addColorStop(1, '#c48d1d');
+  }
+
+  ctx.strokeStyle = rg;
+  ctx.lineWidth = baroque ? 14 : 9;
+  ctx.shadowColor = 'rgba(0,0,0,0.45)';
+  ctx.shadowBlur = 18;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 3, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + (baroque ? 24 : 17), 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (baroque) {
+    const numScrolls = 16;
+    ctx.strokeStyle = rg;
+    ctx.lineWidth = 3.2;
+    for (let i = 0; i < numScrolls; i++) {
+      const ang = (i / numScrolls) * Math.PI * 2 + t * 0.04;
+      const sx = cx + Math.cos(ang) * (r + 24);
+      const sy = cy + Math.sin(ang) * (r + 24);
+      ctx.beginPath();
+      ctx.arc(sx, sy, 14, ang - 1.1, ang + 1.1);
+      ctx.stroke();
+      ctx.fillStyle = '#fff5cc';
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(ang) * (r + 39), cy + Math.sin(ang) * (r + 39), 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const dir of [-1, 1]) {
+      ctx.save();
+      ctx.translate(cx, cy + dir * (r + 36));
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.moveTo(0, dir * 24);
+      ctx.bezierCurveTo(28, dir * 8, 36, -dir * 12, 0, -dir * 16);
+      ctx.bezierCurveTo(-36, -dir * 12, -28, dir * 8, 0, dir * 24);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  if (floral) {
+    const positions = [
+      { a: -Math.PI * 0.78, s: 1.0 },
+      { a: -Math.PI * 0.68, s: 0.75 },
+      { a: Math.PI * 0.22, s: 1.05 },
+      { a: Math.PI * 0.32, s: 0.75 },
+      { a: Math.PI * 0.14, s: 0.65 }
+    ];
+    for (const p of positions) {
+      const fx = cx + Math.cos(p.a) * (r + 14);
+      const fy = cy + Math.sin(p.a) * (r + 14);
+      drawLeaf(fx + Math.cos(p.a + 0.5) * 26, fy + Math.sin(p.a + 0.5) * 26, 22 * p.s, p.a + 1.1, '#e8c05a', 0.9);
+      drawLeaf(fx + Math.cos(p.a - 0.5) * 26, fy + Math.sin(p.a - 0.5) * 26, 20 * p.s, p.a - 1.1, '#f3d778', 0.85);
+      drawBlossom(fx, fy, 26 * p.s, t * 0.15 + p.a, '#ffd9e8', '#e887b0');
+    }
+  }
+
+  const glintAng = t * 0.9;
+  const gx = cx + Math.cos(glintAng) * (r + 4);
+  const gy = cy + Math.sin(glintAng) * (r + 4);
+  drawStarSparkle(gx, gy, 18, 0.95, '#fffbe6');
+
+  ctx.restore();
+}
+
+function drawHexagonFloralFrame(cx, cy, rx, ry, img, t, zoom = 1.08) {
+  ctx.save();
+  const hexPoints = (radX, radY, rot = 0) => {
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3 + rot;
+      pts.push([cx + Math.cos(a) * radX, cy + Math.sin(a) * radY]);
+    }
+    return pts;
+  };
+
+  const tracePoly = pts => {
+    ctx.beginPath();
+    pts.forEach(([px, py], i) => i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py));
+    ctx.closePath();
+  };
+
+  const innerPts = hexPoints(rx, ry, 0);
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.65)';
+  ctx.shadowBlur = 40;
+  ctx.fillStyle = '#000';
+  tracePoly(innerPts);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  tracePoly(innerPts);
+  ctx.clip();
+  drawImageCover(img, cx - rx, cy - ry, rx * 2, ry * 2, zoom, Math.sin(t * 0.3) * 14, 0, 0.35);
+  ctx.restore();
+
+  const g = ctx.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry);
+  g.addColorStop(0, '#fff4bf');
+  g.addColorStop(0.35, '#e8bc4a');
+  g.addColorStop(0.65, '#fff0a6');
+  g.addColorStop(1, '#b58014');
+
+  ctx.strokeStyle = g;
+  ctx.lineWidth = 6;
+  tracePoly(innerPts);
+  ctx.stroke();
+
+  ctx.lineWidth = 2.2;
+  ctx.globalAlpha = 0.85;
+  tracePoly(hexPoints(rx + 26, ry + 26, 0.04));
+  ctx.stroke();
+
+  ctx.lineWidth = 1.6;
+  ctx.globalAlpha = 0.6;
+  tracePoly(hexPoints(rx + 46, ry + 36, -0.05));
+  ctx.stroke();
+
+  ctx.globalAlpha = 1;
+  const tl = innerPts[4];
+  const br = innerPts[1];
+
+  drawLeaf(tl[0] + 65, tl[1] + 22, 34, 0.3, '#5c8c4a', 0.9);
+  drawLeaf(tl[0] - 42, tl[1] + 45, 30, 1.2, '#4a7a3a', 0.9);
+  drawBlossom(tl[0] - 20, tl[1] + 15, 44, 0.2 + t * 0.05, '#ffdae8', '#e588ad');
+  drawBlossom(tl[0] + 48, tl[1] - 12, 34, 0.8 - t * 0.05, '#ffe5ef', '#eb9bbc');
+  drawBlossom(tl[0] - 58, tl[1] + 55, 28, 1.4, '#ffd1e3', '#e07ca4');
+  drawBlossom(tl[0] + 18, tl[1] + 58, 24, 2.0, '#fff0f5', '#f2a7c4');
+
+  drawLeaf(br[0] - 65, br[1] - 10, 34, -0.4, '#5c8c4a', 0.9);
+  drawLeaf(br[0] + 35, br[1] - 48, 28, -1.3, '#4a7a3a', 0.9);
+  drawBlossom(br[0] + 8, br[1] - 20, 42, 0.5 - t * 0.05, '#ffdae8', '#e588ad');
+  drawBlossom(br[0] - 50, br[1] - 48, 32, 1.1 + t * 0.05, '#ffe5ef', '#eb9bbc');
+  drawBlossom(br[0] + 55, br[1] + 12, 28, 1.9, '#ffd1e3', '#e07ca4');
+  drawBlossom(br[0] - 18, br[1] + 22, 24, 0.1, '#fff0f5', '#f2a7c4');
+
+  ctx.restore();
+}
+
+function drawWeddingRings(cx, cy, scale = 1, t = 0) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  const g = ctx.createLinearGradient(-45, -30, 45, 30);
+  g.addColorStop(0, '#fff7cc');
+  g.addColorStop(0.4, '#f2c144');
+  g.addColorStop(0.7, '#fff0a6');
+  g.addColorStop(1, '#a67208');
+
+  ctx.strokeStyle = g;
+  ctx.lineWidth = 8;
+  ctx.shadowColor = 'rgba(0,0,0,0.45)';
+  ctx.shadowBlur = 12;
+
+  ctx.beginPath();
+  ctx.ellipse(-18, 4, 28, 20, -0.25, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.ellipse(20, 0, 28, 20, 0.25, 0, Math.PI * 2);
+  ctx.stroke();
+
+  drawStarSparkle(36, -18, 20 + Math.sin(t * 5) * 4, 1, '#ffffff');
+  ctx.restore();
+}
+
+function drawStarSparkle(x, y, r, alpha = 1, color = '#fff7d6') {
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha);
+  ctx.translate(x, y);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.quadraticCurveTo(r * 0.14, -r * 0.14, r, 0);
+  ctx.quadraticCurveTo(r * 0.14, r * 0.14, 0, r);
+  ctx.quadraticCurveTo(-r * 0.14, r * 0.14, -r, 0);
+  ctx.quadraticCurveTo(-r * 0.14, -r * 0.14, 0, -r);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSakuraPetals(t, opacity = 1) {
+  ctx.save();
+  for (const p of PETALS) {
+    const x = ((p.x + p.speedX * t + Math.sin(t * 1.4 + p.phase) * 35) % (W + 160) + (W + 160)) % (W + 160) - 80;
+    const y = ((p.y + p.speedY * t) % (H + 120) + (H + 120)) % (H + 120) - 60;
+    const rot = p.phase + t * p.rotSpeed;
+    const flutter = 0.55 + 0.45 * Math.sin(t * 2.5 + p.phase);
+    ctx.save();
+    ctx.globalAlpha = p.alpha * opacity;
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.scale(1, flutter);
+    const g = ctx.createLinearGradient(-p.size, 0, p.size, 0);
+    g.addColorStop(0, `hsl(${p.hue}, 85%, 92%)`);
+    g.addColorStop(1, `hsl(${p.hue}, 78%, 74%)`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, -p.size * 0.6);
+    ctx.bezierCurveTo(p.size * 0.7, -p.size * 0.5, p.size * 0.6, p.size * 0.6, 0, p.size * 0.7);
+    ctx.bezierCurveTo(-p.size * 0.6, p.size * 0.6, -p.size * 0.7, -p.size * 0.5, 0, -p.size * 0.6);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawGoldenLeaves(t, opacity = 1) {
+  ctx.save();
+  for (const l of GOLD_LEAVES) {
+    const x = ((l.x + l.speedX * t + Math.sin(t * 1.1 + l.phase) * 40) % (W + 160) + (W + 160)) % (W + 160) - 80;
+    const y = ((l.y + l.speedY * t) % (H + 120) + (H + 120)) % (H + 120) - 60;
+    const rot = l.phase + t * l.rotSpeed;
+    drawLeaf(x, y, l.size, rot, '#f5cc66', l.alpha * opacity);
+  }
+  ctx.restore();
+}
+
+function drawSparklesAndBokeh(t, color = '#ffe9a8', bokehColor = 'rgba(255,225,150,', opacity = 1) {
+  ctx.save();
+
+  for (const b of BOKEH) {
+    const x = ((b.x + b.speedX * t) % (W + 200) + (W + 200)) % (W + 200) - 100;
+    const y = ((b.y + b.speedY * t) % (H + 200) + (H + 200)) % (H + 200) - 100;
+    const pulse = 0.7 + 0.3 * Math.sin(t * 1.2 + b.phase);
+    const rg = ctx.createRadialGradient(x, y, 0, x, y, b.r);
+    rg.addColorStop(0, `${bokehColor}${(b.alpha * pulse * opacity).toFixed(3)})`);
+    rg.addColorStop(0.6, `${bokehColor}${(b.alpha * 0.4 * pulse * opacity).toFixed(3)})`);
+    rg.addColorStop(1, `${bokehColor}0)`);
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.arc(x, y, b.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (const s of SPARKLES) {
+    const x = ((s.x + s.speedX * t) % W + W) % W;
+    const y = ((s.y + s.speedY * t) % H + H) % H;
+    const tw = Math.pow(0.5 + 0.5 * Math.sin(t * s.freq + s.phase), 2);
+    if (s.isStar) {
+      drawStarSparkle(x, y, s.r * 3.2, tw * 0.9 * opacity, color);
+    } else {
+      ctx.globalAlpha = tw * 0.75 * opacity;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+const SCENES = [
+  { start: 0,  end: 9,  render: renderScene1_BurgundyIntro },
+  { start: 9,  end: 18, render: renderScene2_SilverMoonGroom },
+  { start: 18, end: 27, render: renderScene3_SakuraBride },
+  { start: 27, end: 36, render: renderScene4_HexagonCouple },
+  { start: 36, end: 44, render: renderScene5_DoubleBaroque },
+  { start: 44, end: 52, render: renderScene6_GoldenPolaroid },
+  { start: 52, end: 60, render: renderScene7_EmeraldClosing }
+];
+
+function renderScene1_BurgundyIntro(lt, dur, t) {
+
+  const bg = ctx.createRadialGradient(W/2, H/2, 80, W/2, H/2, W * 0.75);
+  bg.addColorStop(0, '#6e1028');
+  bg.addColorStop(0.5, '#3b0716');
+  bg.addColorStop(1, '#160208');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.globalAlpha = 0.16;
+  drawImageCover(IMAGES.couple1, 0, 0, W, H, 1.05 + lt * 0.015, 0, 0, 0.35);
+  ctx.restore();
+
+  drawSparklesAndBokeh(t, '#ffe9a8', 'rgba(255,215,120,', 0.9);
+  drawKhmerCorners(easeOutCubic(lt / 1.4), '#f2c96b');
+
+  const p1 = easeOutCubic((lt - 0.3) / 1.1);
+  const p2 = easeOutCubic((lt - 0.8) / 1.2);
+  const p3 = easeOutCubic((lt - 1.5) / 1.1);
+  const p4 = easeOutCubic((lt - 2.2) / 1.1);
+
+  drawElegantText('Happy Wedding Day', W/2, 235 + (1 - p1) * 24, 'italic 54px Georgia, serif', '#ffecc2', p1);
+  drawGoldDivider(W/2, 295, 420 * p1, p1);
+
+  ctx.save();
+  ctx.globalAlpha = p2 * 0.9;
+  const bx = W/2 - 560, by = 335, bw = 1120, bh = 190;
+  const boxG = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+  boxG.addColorStop(0, 'rgba(130,20,45,0.55)');
+  boxG.addColorStop(0.5, 'rgba(95,12,32,0.75)');
+  boxG.addColorStop(1, 'rgba(130,20,45,0.55)');
+  ctx.fillStyle = boxG;
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.strokeStyle = '#f2c96b';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(bx, by, bw, bh);
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(bx + 10, by + 10, bw - 20, bh - 20);
+  ctx.restore();
+
+  drawGoldText('សិរីមង្គលអាពាហ៍ពិពាហ៍', W/2, 432, '82px "KhmerMuol", serif', t, {
+    scale: lerp(0.92, 1.0, p2),
+    alpha: p2,
+    palette: 'gold',
+    sweep: true
+  });
+
+  drawElegantText('សូមស្វាគមន៍ភ្ញៀវកិត្តិយសទាំងអស់', W/2, 605 + (1 - p3) * 20, '38px "KhmerBattambang", sans-serif', '#fff2d6', p3);
+
+  drawGoldText('ឱក វិច្ឆា  ♥  យិន ស្រីស្រស់', W/2, 705, '50px "KhmerMuolPali", serif', t, {
+    alpha: p3,
+    scale: lerp(0.95, 1.0, p3),
+    sweep: false
+  });
+
+  drawGoldDivider(W/2, 775, 520 * p4, p4);
+  drawElegantText('ថ្ងៃសុក្រ ទី១៣ ខែមីនា ឆ្នាំ២០២៦ • ត្រូវនឹងថ្ងៃ ១០រោច ខែផល្គុន ឆ្នាំម្សាញ់ ព.ស ២៥៦៩', W/2, 835, '30px "KhmerSiemreap", sans-serif', '#f7dfb0', p4);
+  drawElegantText('On Friday, 13th March, 2026', W/2, 890, 'italic 30px Georgia, serif', '#ffe9ba', p4 * 0.9);
+}
+
+function renderScene2_SilverMoonGroom(lt, dur, t) {
+
+  const bg = ctx.createRadialGradient(W * 0.7, H * 0.42, 60, W/2, H/2, W * 0.8);
+  bg.addColorStop(0, '#1e3a6e');
+  bg.addColorStop(0.45, '#0d1d3d');
+  bg.addColorStop(1, '#050a18');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  for (const s of STARS) {
+    const tw = 0.35 + 0.65 * Math.sin(t * s.freq + s.phase);
+    ctx.fillStyle = `rgba(220,238,255,${tw.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const moonG = ctx.createRadialGradient(W * 0.88, H * 0.16, 15, W * 0.88, H * 0.16, 220);
+  moonG.addColorStop(0, 'rgba(240,248,255,0.65)');
+  moonG.addColorStop(0.3, 'rgba(170,210,255,0.22)');
+  moonG.addColorStop(1, 'rgba(170,210,255,0)');
+  ctx.fillStyle = moonG;
+  ctx.beginPath();
+  ctx.arc(W * 0.88, H * 0.16, 220, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawSparklesAndBokeh(t, '#d9ecff', 'rgba(160,210,255,', 0.8);
+
+  const pf = easeOutCubic(lt / 1.4);
+  const pt = easeOutCubic((lt - 0.5) / 1.2);
+
+  const zoom = 1.05 + (lt / dur) * 0.14;
+  ctx.save();
+  ctx.globalAlpha = pf;
+  drawOrnateCircleFrame(W * 0.68 + (1 - pf) * 90, H * 0.5, 340, IMAGES.groom, t, {
+    zoom, focusY: 0.22, style: 'gold', floral: true
+  });
+  ctx.restore();
+
+  const tx = W * 0.27 - (1 - pt) * 70;
+  drawElegantText('កូនប្រុសនាម', tx, H * 0.36, '44px "KhmerBattambang", sans-serif', '#d8e9ff', pt);
+  drawGoldText('ឱក វិច្ឆា', tx, H * 0.49, '92px "KhmerMuol", serif', t, {
+    alpha: pt, palette: 'gold', sweep: true
+  });
+  drawGoldDivider(tx, H * 0.59, 340 * pt, pt, '#c2dcff');
+  drawElegantText('Aok Vichha', tx, H * 0.66, 'italic 48px Georgia, serif', '#e8f3ff', pt);
+  drawElegantText('THE GROOM', tx, H * 0.73, '600 22px Georgia, serif', '#9abce8', pt * 0.85);
+}
+
+function renderScene3_SakuraBride(lt, dur, t) {
+
+  const bg = ctx.createRadialGradient(W * 0.32, H * 0.5, 80, W/2, H/2, W * 0.8);
+  bg.addColorStop(0, '#fff4f7');
+  bg.addColorStop(0.55, '#f2d3de');
+  bg.addColorStop(1, '#c99ab0');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const blush = ctx.createRadialGradient(W * 0.85, H * 0.15, 20, W * 0.85, H * 0.15, 480);
+  blush.addColorStop(0, 'rgba(255,175,205,0.45)');
+  blush.addColorStop(1, 'rgba(255,175,205,0)');
+  ctx.fillStyle = blush;
+  ctx.fillRect(0, 0, W, H);
+
+  for (let i = 0; i < 6; i++) {
+    drawBlossom(160 + i * 320, 48 + Math.sin(i * 1.7) * 28, 34 + (i % 2) * 10, t * 0.1 + i, '#ffe3ee', '#eb8fb5');
+  }
+
+  const pf = easeOutCubic(lt / 1.4);
+  const pt = easeOutCubic((lt - 0.5) / 1.2);
+
+  const zoom = 1.05 + (lt / dur) * 0.14;
+  ctx.save();
+  ctx.globalAlpha = pf;
+  drawOrnateCircleFrame(W * 0.32 - (1 - pf) * 90, H * 0.52, 345, IMAGES.bride, t, {
+    zoom, focusY: 0.22, style: 'gold', floral: true
+  });
+  ctx.restore();
+
+  const tx = W * 0.72 + (1 - pt) * 70;
+  drawElegantText('កូនស្រីនាម', tx, H * 0.36, '44px "KhmerBattambang", sans-serif', '#7a3551', pt, 'center', false);
+  drawGoldText('យិន ស្រីស្រស់', tx, H * 0.49, '88px "KhmerMuol", serif', t, {
+    alpha: pt, palette: 'gold', sweep: true, shadowBlur: 18
+  });
+  drawGoldDivider(tx, H * 0.59, 360 * pt, pt, '#c98e27');
+  drawElegantText('Yin Sreysros', tx, H * 0.66, 'italic 48px Georgia, serif', '#6b2c46', pt, 'center', false);
+  drawElegantText('THE BRIDE', tx, H * 0.73, '600 22px Georgia, serif', '#9e5370', pt * 0.9, 'center', false);
+
+  drawSakuraPetals(t, 0.95);
+}
+
+function renderScene4_HexagonCouple(lt, dur, t) {
+  drawBlurredBackdrop(IMAGES.couple1, 1.15 + lt * 0.012, 0.42, 'rgba(30,22,18,0.28)');
+  drawSparklesAndBokeh(t, '#fff2c2', 'rgba(255,230,175,', 0.95);
+
+  const pf = easeOutCubic(lt / 1.4);
+  const pt = easeOutCubic((lt - 0.6) / 1.2);
+  const zoom = 1.06 + (lt / dur) * 0.15;
+
+  ctx.save();
+  ctx.globalAlpha = pf;
+  drawHexagonFloralFrame(W * 0.34 - (1 - pf) * 80, H * 0.51, 470, 385, IMAGES.couple1, t, zoom);
+  ctx.restore();
+
+  const tx = W * 0.74 + (1 - pt) * 60;
+  drawGoldText('រួមសុខ រួមទុក្ខ', tx, H * 0.44, '76px "KhmerMuol", serif', t, {
+    alpha: pt, palette: 'gold', sweep: true
+  });
+  drawGoldDivider(tx, H * 0.535, 380 * pt, pt);
+  drawElegantText('Together Through Everything', tx, H * 0.61, 'italic 42px Georgia, serif', '#fff5dc', pt);
+}
+
+function renderScene5_DoubleBaroque(lt, dur, t) {
+
+  const bg = ctx.createRadialGradient(W/2, H * 0.45, 80, W/2, H/2, W * 0.78);
+  bg.addColorStop(0, '#f7ece6');
+  bg.addColorStop(0.55, '#dfd0d4');
+  bg.addColorStop(1, '#a995a0');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  drawSparklesAndBokeh(t, '#fff6cc', 'rgba(255,245,215,', 0.75);
+
+  const p1 = easeOutCubic(lt / 1.3);
+  const p2 = easeOutCubic((lt - 0.45) / 1.3);
+  const pt = easeOutCubic((lt - 0.8) / 1.1);
+
+  ctx.save();
+  ctx.globalAlpha = p1;
+  drawOrnateCircleFrame(W * 0.43, H * 0.43 + (1 - p1) * 45, 295, IMAGES.couple2, t, {
+    zoom: 1.06 + (lt / dur) * 0.14, focusY: 0.3, style: 'gold', floral: false, baroque: true
+  });
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha = p2;
+  drawOrnateCircleFrame(W * 0.77, H * 0.48 + (1 - p2) * 55, 195, IMAGES.couple3, t, {
+    zoom: 1.08 + (lt / dur) * 0.14, focusY: 0.32, style: 'gold', floral: false, baroque: true
+  });
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha = pt;
+  drawWeddingRings(W * 0.61, H * 0.77, 1.05, t);
+  ctx.restore();
+
+  drawGoldText('រស់នៅជាមួយគ្នារហូតដល់ចាស់', W/2, H * 0.84, '66px "KhmerMuol", serif', t, {
+    alpha: pt, palette: 'gold', sweep: true, shadowBlur: 18
+  });
+  drawElegantText('G R O W   O L D   T O G E T H E R', W/2, H * 0.925, '600 26px Georgia, serif', '#6e5240', pt, 'center', false);
+
+  drawSakuraPetals(t, 0.85);
+}
+
+function renderScene6_GoldenPolaroid(lt, dur, t) {
+
+  const bg = ctx.createRadialGradient(W * 0.55, H * 0.45, 60, W/2, H/2, W * 0.78);
+  bg.addColorStop(0, '#593d18');
+  bg.addColorStop(0.5, '#2b1b0a');
+  bg.addColorStop(1, '#100903');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  drawSparklesAndBokeh(t, '#ffe494', 'rgba(255,205,95,', 0.85);
+
+  const pf = easeOutCubic(lt / 1.4);
+  const pt = easeOutCubic((lt - 0.6) / 1.2);
+
+  const angle = -0.045 + Math.sin(lt * 0.55) * 0.032;
+  const floatY = Math.sin(lt * 1.1) * 10;
+  const cardW = 860, cardH = 610, pad = 28, padBot = 86;
+
+  ctx.save();
+  ctx.globalAlpha = pf;
+  ctx.translate(W * 0.59 + (1 - pf) * 90, H * 0.5 + floatY);
+  ctx.rotate(angle);
+
+  ctx.shadowColor = 'rgba(0,0,0,0.72)';
+  ctx.shadowBlur = 55;
+  ctx.shadowOffsetX = 22;
+  ctx.shadowOffsetY = 30;
+
+  ctx.fillStyle = '#fcf8ee';
+  ctx.fillRect(-cardW/2, -cardH/2, cardW, cardH);
+
+  ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = '#d9ae4e';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(-cardW/2 + 12, -cardH/2 + 12, cardW - 24, cardH - 24);
+
+  const px = -cardW/2 + pad, py = -cardH/2 + pad;
+  const pw = cardW - pad * 2, ph = cardH - pad - padBot;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(px, py, pw, ph);
+  ctx.clip();
+  drawImageCover(IMAGES.couple3, px, py, pw, ph, 1.06 + (lt / dur) * 0.14, 0, 0, 0.35);
+  ctx.restore();
+
+  drawElegantText('Our Wedding Day • Forever & Always', 0, cardH/2 - 42, 'italic 32px Georgia, serif', '#6e4e18', 0.9, 'center', false);
+
+  drawBlossom(-cardW/2 + 16, -cardH/2 + 18, 36, t * 0.08, '#ffe6ee', '#e68fb2');
+  drawBlossom(cardW/2 - 18, cardH/2 - 18, 34, -t * 0.08, '#fff0d6', '#e0a943');
+  ctx.restore();
+
+  const tx = W * 0.19 - (1 - pt) * 60;
+  drawGoldText('ថ្ងៃនេះ និង', tx, H * 0.40, '56px "KhmerMuol", serif', t, { alpha: pt, sweep: true });
+  drawGoldText('ជារៀងរហូត', tx, H * 0.50, '56px "KhmerMuol", serif', t, { alpha: pt, sweep: true });
+  drawGoldDivider(tx, H * 0.585, 280 * pt, pt);
+  drawElegantText('Today and Forever', tx, H * 0.65, 'italic 36px Georgia, serif', '#ffe9b8', pt);
+
+  drawGoldenLeaves(t, 0.95);
+}
+
+function renderScene7_EmeraldClosing(lt, dur, t) {
+  const bg = ctx.createRadialGradient(W/2, H * 0.42, 60, W/2, H/2, W * 0.8);
+  bg.addColorStop(0, '#0f4d3f');
+  bg.addColorStop(0.5, '#072821');
+  bg.addColorStop(1, '#020f0c');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  drawSparklesAndBokeh(t, '#ffe9a8', 'rgba(255,220,130,', 0.9);
+  drawKhmerCorners(easeOutCubic(lt / 1.2), '#ecc464');
+
+  const p1 = easeOutCubic(lt / 1.3);
+  const p2 = easeOutCubic((lt - 0.6) / 1.2);
+  const p3 = easeOutCubic((lt - 1.3) / 1.2);
+
+  const aw = 460, ah = 360, ax = W/2 - aw/2, ay = 105;
+  ctx.save();
+  ctx.globalAlpha = p1;
+  ctx.beginPath();
+  ctx.moveTo(ax, ay + ah);
+  ctx.lineTo(ax, ay + 150);
+  ctx.arc(W/2, ay + 150, aw/2, Math.PI, 0, false);
+  ctx.lineTo(ax + aw, ay + ah);
+  ctx.closePath();
+
+  ctx.save();
+  ctx.clip();
+  drawImageCover(IMAGES.couple2, ax, ay, aw, ah, 1.06 + (lt / dur) * 0.12, 0, 0, 0.25);
+  ctx.restore();
+
+  const ag = ctx.createLinearGradient(ax, ay, ax + aw, ay + ah);
+  ag.addColorStop(0, '#fff7cc');
+  ag.addColorStop(0.5, '#e8b948');
+  ag.addColorStop(1, '#fff0a6');
+  ctx.strokeStyle = ag;
+  ctx.lineWidth = 7;
+  ctx.stroke();
+  ctx.restore();
+
+  drawGoldText('បញ្ចប់កម្រងអនុស្សាវរីយ៍', W/2, 575, '72px "KhmerMuol", serif', t, {
+    alpha: p2, scale: lerp(0.94, 1, p2), sweep: true
+  });
+  drawElegantText('The End of Our Memory Album', W/2, 660, 'italic 44px Georgia, serif', '#ffecc4', p2);
+  drawGoldDivider(W/2, 725, 480 * p3, p3);
+  drawElegantText('សូមអរគុណដែលបានចូលរួមចំណែកក្នុងថ្ងៃដ៏មានន័យរបស់យើង', W/2, 795, '36px "KhmerBattambang", sans-serif', '#e6f5ef', p3);
+  drawGoldText('ឱក វិច្ឆា  ♥  យិន ស្រីស្រស់  •  ១៣ មីនា ២០២៦', W/2, 880, '40px "KhmerMuolPali", serif', t, {
+    alpha: p3, sweep: false
+  });
+}
+
+function drawTransitionOverlay(t) {
+  const transPoints = [9, 18, 27, 36, 44, 52];
+  for (const tp of transPoints) {
+    const dist = Math.abs(t - tp);
+    const halfDur = 0.65;
+    if (dist < halfDur) {
+      const intensity = Math.pow(1 - dist / halfDur, 1.8);
+      ctx.save();
+      const lg = ctx.createRadialGradient(W * 0.5, H * 0.5, 40, W * 0.5, H * 0.5, W * 0.78);
+      lg.addColorStop(0, `rgba(255, 250, 230, ${(intensity * 0.92).toFixed(3)})`);
+      lg.addColorStop(0.45, `rgba(255, 215, 130, ${(intensity * 0.65).toFixed(3)})`);
+      lg.addColorStop(1, `rgba(255, 175, 70, ${(intensity * 0.25).toFixed(3)})`);
+      ctx.fillStyle = lg;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
+  if (t < 0.8) {
+    ctx.fillStyle = `rgba(0,0,0,${(1 - t / 0.8).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+  } else if (t > 58.3) {
+    ctx.fillStyle = `rgba(0,0,0,${clamp((t - 58.3) / 1.7).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+window.renderFrame = function(t) {
+  ctx.clearRect(0, 0, W, H);
+  const scene = SCENES.find(s => t >= s.start && t < s.end) || SCENES[SCENES.length - 1];
+  const lt = Math.max(0, t - scene.start);
+  const dur = scene.end - scene.start;
+  scene.render(lt, dur, t);
+  drawTransitionOverlay(t);
+};
+</script>
+</body>
+</html>

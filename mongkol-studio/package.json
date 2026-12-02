@@ -1,0 +1,120 @@
+{
+  "name": "mongkol-studio",
+  "version": "1.2.9",
+  "description": "Mongkol Studio - 100-Style Khmer Wedding Slideshow and Intro Maker",
+  "main": "src/main/main.js",
+  "author": "Mongkol Studio",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build:rust": "cargo build --release --manifest-path rust-core/Cargo.toml",
+    "build:protect": "node scripts/build-protected.js",
+    "build:win": "npm run build:rust && npm run build:protect && electron-builder --projectDir build-protected --win --x64",
+    "build:mac": "npm run build:rust && npm run build:protect && electron-builder --projectDir build-protected --mac",
+    "pack": "npm run build:rust && electron-builder --dir"
+  },
+  "devDependencies": {
+    "bytenode": "^2.1.0",
+    "electron": "^35.0.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "javascript-obfuscator": "^5.10.1"
+  },
+  "build": {
+    "appId": "com.mongkolstudio.app",
+    "productName": "Mongkol Studio",
+    "copyright": "Copyright 2026 Mongkol Studio",
+    "toolsets": {
+      "nsis": "1.2.1",
+      "winCodeSign": "1.1.0"
+    },
+    "fileAssociations": [
+      {
+        "ext": "mstudio",
+        "name": "Mongkol Studio Project",
+        "description": "Mongkol Studio Encrypted Wedding Project",
+        "role": "Editor",
+        "icon": "build/icon.ico"
+      }
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "assets/samples/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "rust-core/target/release/",
+        "to": "bin",
+        "filter": [
+          "mongkol-render-core",
+          "mongkol-render-core.exe"
+        ]
+      },
+      {
+        "from": "rust-core/",
+        "to": "bin",
+        "filter": [
+          "kcut-turbo-core.node"
+        ]
+      },
+      {
+        "from": "resources-bin/",
+        "to": "bin",
+        "filter": [
+          "ffmpeg",
+          "ffmpeg.exe"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "mac": {
+      "category": "public.app-category.video",
+      "target": [
+        {
+          "target": "dmg"
+        },
+        {
+          "target": "zip"
+        }
+      ],
+      "icon": "build/icon.png",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    }
+  },
+  "dependencies": {
+    "lucide": "^1.85.0"
+  }
+}

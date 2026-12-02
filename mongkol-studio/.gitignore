@@ -1,0 +1,7 @@
+node_modules/
+dist/
+build-protected/
+rust-core/target/
+*.log
+.DS_Store
+Thumbs.db

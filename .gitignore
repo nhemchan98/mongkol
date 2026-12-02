@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build-protected/
+rust-core/target/
+mongkol-studio/resources-bin/
+smoke_test/previews/
+*.mp4
+*.log
+.DS_Store
+Thumbs.db

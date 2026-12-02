@@ -1,0 +1,95 @@
+name: Build Mongkol Studio (macOS DMG & Windows EXE)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Detect app directory & install dependencies
+        shell: bash
+        run: |
+          APP_DIR="."
+          if [ -d "mongkol-studio" ]; then APP_DIR="mongkol-studio"; fi
+          echo "APP_DIR=$APP_DIR" >> $GITHUB_ENV
+          cd "$APP_DIR"
+          npm install --ignore-scripts=false
+
+      - name: Bundle static macOS FFmpeg (Zero-Config)
+        shell: bash
+        run: |
+          cd "$APP_DIR"
+          mkdir -p resources-bin
+          npx -y --package=ffmpeg-static node -e "const fs=require('fs'), p=require('ffmpeg-static'); fs.copyFileSync(p, 'resources-bin/ffmpeg');"
+          chmod +x resources-bin/ffmpeg
+          ./resources-bin/ffmpeg -version | head -n 1
+
+      - name: Build macOS DMG (Rust + Electron)
+        shell: bash
+        run: |
+          cd "$APP_DIR"
+          npm run build:mac
+
+      - name: Upload macOS DMG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mongkol-Studio-MacBook-DMG
+          path: |
+            ${{ env.APP_DIR }}/dist/*.dmg
+            ${{ env.APP_DIR }}/dist/*.zip
+
+  build-win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Detect app directory & install dependencies
+        shell: pwsh
+        run: |
+          $dir = if (Test-Path "mongkol-studio") { "mongkol-studio" } else { "." }
+          "APP_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Set-Location $dir
+          npm install --ignore-scripts=false
+
+      - name: Bundle static Windows FFmpeg (Zero-Config)
+        shell: pwsh
+        run: |
+          Set-Location $env:APP_DIR
+          New-Item -ItemType Directory -Force -Path resources-bin | Out-Null
+          if (-not (Test-Path "resources-bin\ffmpeg.exe")) {
+            npx -y --package=ffmpeg-static node -e "const fs=require('fs'), p=require('ffmpeg-static'); fs.copyFileSync(p, 'resources-bin/ffmpeg.exe');"
+          }
+
+      - name: Build Windows EXE
+        shell: pwsh
+        run: |
+          Set-Location $env:APP_DIR
+          npm run build:win
+
+      - name: Upload Windows EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mongkol-Studio-Windows-EXE
+          path: |
+            ${{ env.APP_DIR }}/dist/*.exe

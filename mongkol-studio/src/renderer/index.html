@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="km" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' mongkol-media: data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' mongkol-media: file: data: blob:; media-src 'self' mongkol-media: file: data: blob:; font-src 'self' mongkol-media: file: data:; connect-src 'self' mongkol-media: data: blob:;" />
+  <title>Mongkol Studio</title>
+  <script src="./theme-init.js"></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <img id="appLogo" class="brand-logo" src="../../build/icon.png" alt="Mongkol Studio" />
+        <div class="brand-wordmark">
+          <span class="brand-en">MONGKOL STUDIO</span>
+          <span class="brand-sub">WEDDING VIDEO EDITOR</span>
+        </div>
+      </div>
+
+      <div class="top-center">
+        <div class="style-select-wrap">
+          <i data-lucide="palette" class="style-select-icon"></i>
+          <select id="topStyleSelect" style="flex:1" title="Select Wedding Template"></select>
+          <button id="btnPrevStyle" class="btn btn-icon" title="Previous Template"><i data-lucide="chevron-left"></i></button>
+          <button id="btnNextStyle" class="btn btn-icon" title="Next Template"><i data-lucide="chevron-right"></i></button>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div class="ratio-switch" title="Aspect Ratio: Landscape 16:9 / Portrait 9:16">
+          <button class="ratio-btn active" data-ratio="16:9" title="Landscape 16:9"><i data-lucide="monitor"></i><span data-i18n="ratioLandscape">Landscape · 16:9</span></button>
+          <button class="ratio-btn" data-ratio="9:16" title="Portrait 9:16"><i data-lucide="smartphone"></i><span data-i18n="ratioPortrait">Portrait · 9:16</span></button>
+        </div>
+        <div class="lang-switch" title="Language: Khmer / English">
+          <button class="lang-btn active" data-lang="km">ខ្មែរ</button>
+          <button class="lang-btn" data-lang="en">EN</button>
+        </div>
+        <button id="btnUndo" type="button" class="btn btn-icon" data-i18n-title="undoTitle" title="Undo (Ctrl+Z)" disabled><i data-lucide="undo-2"></i></button>
+        <button id="btnRedo" type="button" class="btn btn-icon" data-i18n-title="redoTitle" title="Redo (Ctrl+Y)" disabled><i data-lucide="redo-2"></i></button>
+        <button id="btnAddMusic" class="btn" title="Music Library"><i data-lucide="music-2"></i><span data-i18n="addMusic">Music Library</span></button>
+        <div id="projMenuWrap" class="proj-menu-wrap">
+          <button id="btnProjMenu" type="button" class="btn" title="Project Menu"><i data-lucide="folder-open"></i><span data-i18n="projMenu">Project</span></button>
+          <div id="projDropdownMenu" class="proj-dropdown">
+            <button id="btnNewProj" type="button" class="proj-drop-item"><span class="proj-drop-label"><i data-lucide="file-plus-2"></i><span data-i18n="newProj">បង្កើត Project ថ្មី (New)</span></span><kbd>Ctrl+N</kbd></button>
+            <button id="btnOpenProj" type="button" class="proj-drop-item"><span class="proj-drop-label"><i data-lucide="folder-open"></i><span data-i18n="openProj">បើក Project</span></span><kbd>Ctrl+O</kbd></button>
+            <button id="btnSaveProj" type="button" class="proj-drop-item"><span class="proj-drop-label"><i data-lucide="save"></i><span data-i18n="saveProj">រក្សាទុក</span></span><kbd>Ctrl+S</kbd></button>
+            <div class="proj-drop-sep"></div>
+            <button id="btnExportPack" type="button" class="proj-drop-item"><span class="proj-drop-label"><i data-lucide="lock"></i><span data-i18n="exportPackTitle">រក្សាទុកកញ្ចប់ Template (.mkpack)</span></span><kbd>Ctrl+⇧+E</kbd></button>
+            <button id="btnImportPack" type="button" class="proj-drop-item"><span class="proj-drop-label"><i data-lucide="unlock"></i><span data-i18n="importPackTitle">បើកកញ្ចប់ Template (.mkpack)</span></span><kbd>Ctrl+⇧+I</kbd></button>
+          </div>
+        </div>
+        <button id="btnThemeToggle" class="btn btn-icon" title="☀️ ភ្លឺ"><i data-lucide="sun"></i></button>
+        <button id="btnOpenExport" class="btn btn-gold" style="padding:7px 15px; font-size:13px"><i data-lucide="clapperboard"></i><span data-i18n="btnExportTop">Export</span></button>
+      </div>
+    </header>
+
+    <!-- WORKSPACE -->
+    <div class="workspace">
+      <!-- LEFT SIDEBAR -->
+      <aside class="sidebar">
+        <div class="occasion-strip">
+          <div class="occasion-label" data-i18n="occasionHeader">VIDEO TYPE</div>
+          <div id="occasionPills" class="occasion-pills"></div>
+        </div>
+        <div class="tabs-grid">
+          <button class="tab-btn active" data-tab="photos"><i data-lucide="images"></i><span data-i18n="tabPhotos">រូបភាព</span></button>
+          <button class="tab-btn" data-tab="info"><i data-lucide="sliders-horizontal"></i><span data-i18n="tabInfo">ព័ត៌មាន</span></button>
+          <button class="tab-btn" data-tab="styles"><i data-lucide="palette"></i><span data-i18n="tabStyles">ស្ទាយ ១០០</span></button>
+          <button class="tab-btn" data-tab="frames"><i data-lucide="frame"></i><span data-i18n="tabFrames">Frame</span></button>
+          <button class="tab-btn" data-tab="fonts"><i data-lucide="type"></i><span data-i18n="tabFonts">អក្សរ</span></button>
+        </div>
+
+        <div class="tab-body">
+          <!-- TAB 1: PHOTOS -->
+          <div id="tab-photos" class="tab-pane active">
+            <div class="section-title exp-label-row">
+              <i data-lucide="library" style="color:var(--gold)"></i>
+              <span><span data-i18n="photosTitle">Media Library</span> (<span id="photoCount">0</span>)</span>
+            </div>
+            <div class="row-2" style="margin-bottom:8px">
+              <button id="btnAddPhotos" class="btn btn-gold"><i data-lucide="image-plus"></i><span data-i18n="addPhotos">បន្ថែមរូបភាព</span></button>
+              <button id="btnAddFolder" class="btn"><i data-lucide="folder-plus"></i><span data-i18n="addFolder">បន្ថែម Folder</span></button>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px">
+              <button id="btnAutoFaceAll" class="btn btn-sm" style="flex:1"><i data-lucide="scan-face"></i><span data-i18n="btnAutoFaceAll">Auto ចាប់មុខគ្រប់រូប (ឥតគិតថ្លៃ Offline)</span></button>
+              <button id="btnClearPhotos" class="btn btn-sm btn-danger"><i data-lucide="trash-2"></i><span data-i18n="clearAll">លុបទាំងអស់</span></button>
+            </div>
+            <div id="photoGrid" class="photo-grid"></div>
+          </div>
+
+          <!-- TAB 2: WEDDING INFO -->
+          <div id="tab-info" class="tab-pane">
+            <div class="subtab-bar">
+              <button type="button" class="subtab-btn active" data-subtab-target="itab-couple"><i data-lucide="users-round"></i><span data-i18n="subtabCouple">Couple</span></button>
+              <button type="button" class="subtab-btn" data-subtab-target="itab-intro"><i data-lucide="clapperboard"></i><span data-i18n="subtabIntro">Introduction</span></button>
+              <button type="button" class="subtab-btn" data-subtab-target="itab-date"><i data-lucide="calendar-days"></i><span data-i18n="subtabDate">Event Details</span></button>
+              <button type="button" class="subtab-btn" data-subtab-target="itab-wish"><i data-lucide="heart"></i><span data-i18n="subtabWish">Wishes</span></button>
+            </div>
+
+            <div id="itab-couple" class="subtab-pane active">
+              <div class="section-title" data-i18n="infoSec1">1. Ceremony & Couple Details</div>
+              <div class="field">
+                <label class="exp-label-row"><i data-lucide="type"></i><span data-i18n="lblTitleKm">Ceremony Title (Khmer)</span></label>
+                <input id="inTitleKm" type="text" />
+              </div>
+              <div class="field">
+                <label class="exp-label-row"><i data-lucide="languages"></i><span data-i18n="lblSubEn">Ceremony Subtitle (English)</span></label>
+                <input id="inSubtitleEn" type="text" />
+              </div>
+              <div class="row-2">
+                <div class="field">
+                  <label class="exp-label-row"><i data-lucide="user-round"></i><span data-i18n="lblP1Km">Groom's Name (Khmer)</span></label>
+                  <input id="inGroomKm" type="text" />
+                </div>
+                <div class="field">
+                  <label class="exp-label-row"><i data-lucide="user-round"></i><span data-i18n="lblP2Km">Bride's Name (Khmer)</span></label>
+                  <input id="inBrideKm" type="text" />
+                </div>
+              </div>
+              <div class="row-2">
+                <div class="field">
+                  <label class="exp-label-row"><i data-lucide="user-round"></i><span data-i18n="lblP1En">Groom's Name (English)</span></label>
+                  <input id="inGroomEn" type="text" />
+                </div>
+                <div class="field">
+                  <label class="exp-label-row"><i data-lucide="user-round"></i><span data-i18n="lblP2En">Bride's Name (English)</span></label>
+                  <input id="inBrideEn" type="text" />
+                </div>
+              </div>
+            </div>
+
+            <div id="itab-intro" class="subtab-pane">
+              <div class="section-title" data-i18n="infoSec2">២. រូបកូនកំលោះ & កូនក្រមុំ (Intro)</div>
+              <div class="portrait-slot">
+                <img id="thumbGroom" class="portrait-thumb" alt="Groom" />
+                <div style="flex:1">
+                  <div style="font-size:12px; font-weight:700" data-i18n="slotPerson1">រូបកូនកំលោះ (Groom)</div>
+                  <div style="display:flex; gap:6px; margin-top:4px">
+                    <button id="btnPickGroom" class="btn btn-sm" data-i18n="changePhoto">ប្ដូររូប</button>
+                    <button id="btnCropGroom" class="btn btn-sm" data-i18n="adjustFace">សារ៉េមុខ</button>
+                  </div>
+                </div>
+              </div>
+              <div class="portrait-slot">
+                <img id="thumbBride" class="portrait-thumb" alt="Bride" />
+                <div style="flex:1">
+                  <div style="font-size:12px; font-weight:700" data-i18n="slotPerson2">រូបកូនក្រមុំ (Bride)</div>
+                  <div style="display:flex; gap:6px; margin-top:4px">
+                    <button id="btnPickBride" class="btn btn-sm" data-i18n="changePhoto">ប្ដូររូប</button>
+                    <button id="btnCropBride" class="btn btn-sm" data-i18n="adjustFace">សារ៉េមុខ</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="itab-date" class="subtab-pane">
+              <div class="section-title" data-i18n="infoSec3">៣. ថ្ងៃខែមង្គលការ (Auto ចន្ទគតិ + អង់គ្លេស)</div>
+              <div class="field">
+                <label data-i18n="lblDatePick">ជ្រើសរើសថ្ងៃខែលើប្រតិទិន</label>
+                <input id="inWeddingDate" type="date" />
+              </div>
+              <div class="field">
+                <label data-i18n="lblSolarKm">ថ្ងៃសុរិយគតិ (ខ្មែរ)</label>
+                <input id="inSolarKm" type="text" />
+              </div>
+              <div class="field">
+                <label data-i18n="lblLunar1">ចន្ទគតិ (បន្ទាត់ទី១)</label>
+                <input id="inLunar1" type="text" />
+              </div>
+              <div class="row-2">
+                <div class="field">
+                  <label data-i18n="lblLunar2">ព.ស</label>
+                  <input id="inLunar2" type="text" />
+                </div>
+                <div class="field">
+                  <label data-i18n="lblDateEn">English Date</label>
+                  <input id="inDateEn" type="text" />
+                </div>
+              </div>
+            </div>
+
+            <div id="itab-wish" class="subtab-pane">
+              <div class="section-title" data-i18n="infoSec4">៤. ពាក្យស្វាគមន៍ & បញ្ចប់</div>
+              <div class="field">
+                <label data-i18n="lblWelcome">ពាក្យស្វាគមន៍</label>
+                <input id="inWelcomeKm" type="text" />
+              </div>
+              <div class="field">
+                <label data-i18n="lblClosingKm">ពាក្យបញ្ចប់ (ខ្មែរ)</label>
+                <input id="inClosingKm" type="text" />
+              </div>
+              <div class="field">
+                <label data-i18n="lblClosingEn">ពាក្យបញ្ចប់ (English)</label>
+                <input id="inClosingEn" type="text" />
+              </div>
+              <div class="field">
+                <label data-i18n="lblThankYou">ពាក្យអរគុណភ្ញៀវ</label>
+                <input id="inThankYouKm" type="text" />
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: 100 STYLES -->
+          <div id="tab-styles" class="tab-pane">
+            <div class="section-title exp-label-row" style="width:100%">
+              <i data-lucide="palette" style="color:var(--gold)"></i>
+              <span data-i18n="stylesTitle">Wedding Style Presets</span>
+              <span class="badge-rust" style="margin-left:auto">100 Styles</span>
+            </div>
+            <div class="style-mode-bar">
+              <button class="style-mode-btn active" data-smode="all"><i data-lucide="layers"></i><span data-i18n="styleModeAll">All Scenes</span></button>
+              <button class="style-mode-btn" data-smode="current"><i data-lucide="focus"></i><span data-i18n="styleModeCurrent">Current Scene</span></button>
+              <button class="style-mode-btn" data-smode="mix" title="Automatically assign curated styles across scenes"><i data-lucide="wand-sparkles"></i><span data-i18n="styleModeMix">Auto Mix</span></button>
+            </div>
+            <div class="field lib-search-wrap">
+              <i data-lucide="search" class="lib-search-icon"></i>
+              <input id="styleSearch" type="text" placeholder="Search styles (Angkor, Lotus, Sakura...)" />
+            </div>
+            <div id="catPills" class="cat-pills"></div>
+            <div id="styleGrid" class="style-grid"></div>
+          </div>
+
+          <!-- TAB 4: FRAMES, COLOR, EFFECTS & MOTION (CLEAN SUB-TABS) -->
+          <div id="tab-frames" class="tab-pane">
+            <div class="subtab-bar">
+              <button type="button" class="subtab-btn active" data-subtab="frame"><i data-lucide="frame"></i><span data-i18n="subTabFrame">Frames</span></button>
+              <button type="button" class="subtab-btn" data-subtab="color"><i data-lucide="palette"></i><span data-i18n="subTabColor">Color</span></button>
+              <button type="button" class="subtab-btn" data-subtab="effect"><i data-lucide="sparkles"></i><span data-i18n="subTabEffect">Effects</span></button>
+              <button type="button" class="subtab-btn" data-subtab="motion"><i data-lucide="clapperboard"></i><span data-i18n="subTabMotion">Motion</span></button>
+            </div>
+
+            <!-- SUB-TAB 1: FRAME & DURATION -->
+            <div id="ftab-frame" class="subtab-pane active">
+              <label class="toggle-row">
+                <span class="exp-toggle-label"><i data-lucide="wand-sparkles" style="color:var(--gold)"></i><span data-i18n="onePhotoOneStyle">Auto-Apply Styles & Frames</span></span>
+                <input id="chkOnePerStyle" type="checkbox" checked />
+              </label>
+              <div class="field">
+                <label class="exp-label-row"><i data-lucide="images"></i><span data-i18n="lblFrameOverride">Frame Preset</span></label>
+                <select id="selFrameOverride"></select>
+              </div>
+              <div class="field">
+                <label class="exp-label-row"><i data-lucide="flower-2"></i><span data-i18n="lblCornerOverride">Corner Ornament</span></label>
+                <select id="selCornerOverride"></select>
+              </div>
+              <div class="field">
+                <label class="exp-label-row"><i data-lucide="timer"></i><span data-i18n="lblSlideDur">Photo Duration:</span> <strong id="lblSlideDur">7.0s</strong></label>
+                <input id="rngSlideDur" type="range" min="3" max="20" step="0.5" value="7" style="width:100%" />
+              </div>
+              <div class="section-title exp-label-row"><i data-lucide="repeat" style="color:var(--gold)"></i><span data-i18n="framePoolTitle">Include Frames in Auto-Cycle</span></div>
+              <div id="frameChips" class="frame-chips"></div>
+            </div>
+
+            <!-- SUB-TAB 2: DAVINCI REC.709 COLOR & 3D LUT -->
+            <div id="ftab-color" class="subtab-pane">
+              <div class="field" style="margin-bottom:6px">
+                <label data-i18n="lblLutPreset">ប្រភេទពណ៌ 3D LUT</label>
+                <div style="display:flex; gap:6px">
+                  <select id="selLutPreset" style="flex:1">
+                    <option value="none" data-i18n="lutNone">ធម្មតា (Original)</option>
+                    <option value="goldenHour" data-i18n="lutGolden">✨ Golden Hour (មាសកក់ក្ដៅ)</option>
+                    <option value="royalFilm" data-i18n="lutRoyal">🎬 Royal Film (ស៊ីណេម៉ា)</option>
+                    <option value="pastelSilk" data-i18n="lutPastel">🌸 Soft Pastel (ភ្លឺទន់នួន)</option>
+                    <option value="romanticRose" data-i18n="lutRose">💖 Romantic Rose (ផ្កាឈូក)</option>
+                    <option value="emeraldCinema" data-i18n="lutEmerald">💎 Emerald Cinema (ត្រជាក់ប្រណីត)</option>
+                  </select>
+                  <button id="btnLoadCubeLut" type="button" class="btn btn-sm" data-i18n="btnLoadCubeLut">📂 .cube</button>
+                </div>
+              </div>
+              <div class="field" style="margin-bottom:8px">
+                <label><span data-i18n="lblLutIntensity">កម្រិតពណ៌ LUT:</span> <strong id="lblLutIntensityVal">85%</strong></label>
+                <input id="rngLutIntensity" type="range" min="0.1" max="1.0" step="0.05" value="0.85" style="width:100%; accent-color:var(--gold)" />
+              </div>
+
+              <div style="display:flex; align-items:center; justify-content:space-between; margin:6px 0 8px; padding-top:8px; border-top:1px solid var(--border)">
+                <span style="font-size:11.5px; font-weight:700; color:var(--gold)" data-i18n="lblColorProTitle">🎛️ កែពណ៌ស្តង់ដារ DaVinci (Rec.709)</span>
+                <button id="btnResetColorGrade" type="button" class="btn btn-sm" style="padding:2px 8px; font-size:10.5px" data-i18n="btnResetDefault">↺ Reset Default</button>
+              </div>
+
+              <div class="row-2" style="gap:6px">
+                <div class="field" style="margin-bottom:5px">
+                  <label><span data-i18n="lblExposure">ពន្លឺ:</span> <strong id="lblColExp">0.0 EV</strong></label>
+                  <input id="rngColExp" type="range" min="-2.0" max="2.0" step="0.05" value="0" style="width:100%; accent-color:var(--gold)" />
+                </div>
+                <div class="field" style="margin-bottom:5px">
+                  <label><span data-i18n="lblContrast">Contrast:</span> <strong id="lblColCon">0</strong></label>
+                  <input id="rngColCon" type="range" min="-50" max="60" step="2" value="0" style="width:100%; accent-color:var(--gold)" />
+                </div>
+              </div>
+              <div class="row-2" style="gap:6px">
+                <div class="field" style="margin-bottom:5px">
+                  <label><span data-i18n="lblTemp">Temp:</span> <strong id="lblColTemp">0</strong></label>
+                  <input id="rngColTemp" type="range" min="-50" max="50" step="2" value="0" style="width:100%; accent-color:var(--gold)" />
+                </div>
+                <div class="field" style="margin-bottom:5px">
+                  <label><span data-i18n="lblTint">Tint:</span> <strong id="lblColTint">0</strong></label>
+                  <input id="rngColTint" type="range" min="-50" max="50" step="2" value="0" style="width:100%; accent-color:var(--gold)" />
+                </div>
+              </div>
+              <div class="row-2" style="gap:6px">
+                <div class="field" style="margin-bottom:5px">
+                  <label><span data-i18n="lblHighlights">Highlights:</span> <strong id="lblColHi">0</strong></label>
+                  <input id="rngColHi" type="range" min="-60" max="60" step="2" value="0" style="width:100%; accent-color:var(--gold)" />
+                </div>
+                <div class="field" style="margin-bottom:5px">
+                  <label><span data-i18n="lblShadows">Shadows:</span> <strong id="lblColSh">0</strong></label>
+                  <input id="rngColSh" type="range" min="-60" max="60" step="2" value="0" style="width:100%; accent-color:var(--gold)" />
+                </div>
+              </div>
+              <div class="row-2" style="gap:6px">
+                <div class="field" style="margin-bottom:8px">
+                  <label><span data-i18n="lblSaturation">Saturation:</span> <strong id="lblColSat">100%</strong></label>
+                  <input id="rngColSat" type="range" min="40" max="160" step="2" value="100" style="width:100%; accent-color:var(--gold)" />
+                </div>
+                <div class="field" style="margin-bottom:8px">
+                  <label><span data-i18n="lblVibrance">Vibrance:</span> <strong id="lblColVib">0</strong></label>
+                  <input id="rngColVib" type="range" min="-50" max="60" step="2" value="0" style="width:100%; accent-color:var(--gold)" />
+                </div>
+              </div>
+
+              <div class="row-2" style="gap:6px">
+                <button id="btnMatchColor" type="button" class="btn btn-sm" data-i18n="btnMatchColor">🎯 Match Color</button>
+                <button id="btnColorCompare" type="button" class="btn btn-sm" data-i18n="btnColorCompare" title="👁️ Split Compare: Left = Before (ដើម) | Right = After (កែពណ៌)">👁️ ធៀបមុន/ក្រោយ</button>
+              </div>
+            </div>
+
+            <!-- SUB-TAB 3: PARTICLES & FLOATING PROPS -->
+            <div id="ftab-effect" class="subtab-pane">
+              <div class="field">
+                <label data-i18n="lblParticleOverride">Overlay Particle Effect</label>
+                <select id="selParticleOverride"></select>
+              </div>
+              <div class="field">
+                <label data-i18n="lblFloatingProp">✨ របស់ហោះពិសេសបន្ថែម (ចិញ្ចៀន, មេអំបៅ, បេះដូង...)</label>
+                <select id="selFloatingProp"></select>
+              </div>
+              <div class="particle-tune-box" style="padding:10px">
+                <div class="field" style="margin-bottom:8px">
+                  <label style="display:flex; align-items:center; justify-content:space-between">
+                    <span data-i18n="lblPColor">ពណ៌ Effect</span>
+                    <button id="btnResetParticles" type="button" class="btn btn-sm" style="padding:2px 8px; font-size:10.5px" data-i18n="btnResetDefault">↺ Reset Default</button>
+                  </label>
+                  <div class="pcolor-row">
+                    <button type="button" class="pcolor-dot active" data-pcolor="auto" title="Auto (Default)">Auto</button>
+                    <button type="button" class="pcolor-dot" data-pcolor="#f5c74c" style="background:#f5c74c" title="Royal Gold"></button>
+                    <button type="button" class="pcolor-dot" data-pcolor="#ff7aa8" style="background:#ff7aa8" title="Rose Pink"></button>
+                    <button type="button" class="pcolor-dot" data-pcolor="#ffffff" style="background:#ffffff" title="Pure White"></button>
+                    <button type="button" class="pcolor-dot" data-pcolor="#e63956" style="background:#e63956" title="Ruby Red"></button>
+                    <button type="button" class="pcolor-dot" data-pcolor="#7ae5ff" style="background:#7ae5ff" title="Sky Diamond"></button>
+                    <button type="button" class="pcolor-dot" data-pcolor="#45e0a8" style="background:#45e0a8" title="Jade Green"></button>
+                    <input id="inParticleColor" type="color" value="#f5c74c" title="Custom Color" class="pcolor-picker" />
+                  </div>
+                </div>
+
+                <div class="ptune-sliders">
+                  <div class="field" style="margin-bottom:6px">
+                    <label><span data-i18n="lblPSize">ទំហំ:</span> <strong id="lblPSizeVal">100%</strong></label>
+                    <input id="rngPSize" type="range" min="0.5" max="2.2" step="0.05" value="1.0" style="width:100%; accent-color:var(--gold)" />
+                  </div>
+                  <div class="field" style="margin-bottom:6px">
+                    <label><span data-i18n="lblPSpeed">ល្បឿន:</span> <strong id="lblPSpeedVal">100%</strong></label>
+                    <input id="rngPSpeed" type="range" min="0.2" max="2.5" step="0.05" value="1.0" style="width:100%; accent-color:var(--gold)" />
+                  </div>
+                  <div class="field" style="margin-bottom:6px">
+                    <label><span data-i18n="lblPCount">ចំនួន:</span> <strong id="lblPCountVal">100%</strong></label>
+                    <input id="rngPCount" type="range" min="0.2" max="2.5" step="0.1" value="1.0" style="width:100%; accent-color:var(--gold)" />
+                  </div>
+                </div>
+
+                <div class="field" style="margin-bottom:0">
+                  <label data-i18n="lblPMotion">ប្រភេទចលនា (Motion)</label>
+                  <select id="selPMotion">
+                    <option value="default" data-i18n="motDefault">តាមដើម (Default)</option>
+                    <option value="floatUp" data-i18n="motFloatUp">⬆️ ហោះឡើងលើ (Float Up)</option>
+                    <option value="fallDown" data-i18n="motFallDown">⬇️ ធ្លាក់ចុះក្រោម (Gentle Fall)</option>
+                    <option value="driftRight" data-i18n="motDriftRight">➡️ បក់ទៅស្ដាំ (Drift Right)</option>
+                    <option value="driftLeft" data-i18n="motDriftLeft">⬅️ បក់ទៅឆ្វេង (Drift Left)</option>
+                    <option value="swirl" data-i18n="motSwirl">🌀 វិលជុំវិញរ៉ូមែនទិក (Swirl)</option>
+                    <option value="twinkle" data-i18n="motTwinkle">✨ រាំល្វតល្វន់នៅនឹងកន្លែង (Hover Sway)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB-TAB 4: TRANSITIONS & KEN BURNS MOTION -->
+            <div id="ftab-motion" class="subtab-pane">
+              <div class="field">
+                <label class="exp-label-row"><i data-lucide="blend"></i><span data-i18n="lblTransitionMode">Scene Transitions · 20 Presets</span></label>
+                <select id="selTransitionOverride"></select>
+              </div>
+              <div class="field">
+                <label class="exp-label-row"><i data-lucide="timer"></i><span data-i18n="lblTransDur">Transition Duration ·</span> <strong id="lblTransDur">1.1s</strong></label>
+                <input id="rngTransDur" type="range" min="0.4" max="1.8" step="0.1" value="1.1" style="width:100%" />
+              </div>
+              <div class="field">
+                <label class="exp-label-row"><i data-lucide="image-play"></i><span data-i18n="lblKenBurnsGlobal">Photo Animation (Ken Burns)</span></label>
+                <select id="selKenBurnsGlobal"></select>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: FONTS & COLORS -->
+          <div id="tab-fonts" class="tab-pane">
+            <div class="subtab-bar cols-3">
+              <button type="button" class="subtab-btn active" data-subtab-target="tfont-style"><i data-lucide="type"></i><span data-i18n="subtabFontStyle">Fonts</span></button>
+              <button type="button" class="subtab-btn" data-subtab-target="tfont-logo"><i data-lucide="image"></i><span data-i18n="subtabLogo">Logo</span></button>
+              <button type="button" class="subtab-btn" data-subtab-target="tfont-karaoke"><i data-lucide="mic-2"></i><span data-i18n="subtabKaraoke">Karaoke</span></button>
+            </div>
+
+            <div id="tfont-style" class="subtab-pane active">
+              <div class="section-title" data-i18n="fontSecTitle">ឈុត Font ខ្មែរ - អង់គ្លេស</div>
+              <div class="field">
+                <label data-i18n="lblFontPreset">ជ្រើសរើសឈុត Font</label>
+                <select id="selFontPreset"></select>
+              </div>
+              <div class="field">
+                <label data-i18n="lblTextPalette">ពណ៌អក្សរ Metallic 3D</label>
+                <select id="selTextPalette">
+                  <option value="auto" data-i18n="optAuto">តាមស្ទាយ (Auto)</option>
+                  <option value="gold" data-i18n="optGold">មាស 3D (Royal Gold)</option>
+                  <option value="silver" data-i18n="optSilver">ប្រាក់ភ្លឺ (Silver Moon)</option>
+                  <option value="rose" data-i18n="optRose">មាសស៊ីជម្ពូ (Rose Gold)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label><span data-i18n="lblFontScale">ទំហំអក្សរ:</span> <strong id="lblFontScale">100%</strong></label>
+                <input id="rngFontScale" type="range" min="0.75" max="1.3" step="0.05" value="1.0" style="width:100%" />
+              </div>
+              <label class="toggle-row">
+                <span data-i18n="lblLightSweep">✨ ពន្លឺរត់កាត់អក្សរ (Light Sweep)</span>
+                <input id="chkLightSweep" type="checkbox" checked />
+              </label>
+            </div>
+
+            <div id="tfont-logo" class="subtab-pane">
+              <!-- STUDIO LOGO WATERMARK (AUTO-SAVED) -->
+              <div class="section-title exp-label-row"><i data-lucide="stamp" style="color:var(--gold)"></i><span data-i18n="logoSecTitle">Studio Logo Watermark</span></div>
+              <label class="toggle-row">
+                <span class="exp-toggle-label"><i data-lucide="image-check" style="color:var(--gold)"></i><span data-i18n="lblLogoEnable">Enable Logo Watermark</span></span>
+                <input id="chkLogoEnable" type="checkbox" checked />
+              </label>
+              <div class="portrait-slot" style="margin-bottom:8px">
+                <img id="thumbStudioLogo" class="portrait-thumb" alt="Logo" style="object-fit:contain; background:rgba(0,0,0,0.28); display:none" />
+                <div style="flex:1">
+                  <div id="lblStudioLogoName" style="font-size:11.5px; color:var(--text-muted); margin-bottom:5px">No Logo Selected</div>
+                  <div style="display:flex; gap:6px">
+                    <button id="btnPickLogo" type="button" class="btn btn-gold btn-sm"><i data-lucide="image-plus"></i><span data-i18n="btnPickLogo">Import Logo</span></button>
+                    <button id="btnClearLogo" type="button" class="btn btn-danger btn-sm" style="display:none"><i data-lucide="trash-2"></i><span data-i18n="btnClearLogo">Remove</span></button>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label class="exp-label-row"><i data-lucide="map-pin"></i><span data-i18n="lblLogoPos">Watermark Position</span></label>
+                <select id="selLogoPos">
+                  <option value="top-right" data-i18n="posTopRight">Top Right</option>
+                  <option value="top-left" data-i18n="posTopLeft">Top Left</option>
+                  <option value="bottom-right" data-i18n="posBotRight">Bottom Right</option>
+                  <option value="bottom-left" data-i18n="posBotLeft">Bottom Left</option>
+                </select>
+              </div>
+              <div class="row-2">
+                <div class="field">
+                  <label class="exp-label-row"><i data-lucide="maximize-2"></i><span data-i18n="lblLogoSize">Watermark Size:</span> <strong id="lblLogoSizeVal">100%</strong></label>
+                  <input id="rngLogoSize" type="range" min="0.5" max="1.8" step="0.05" value="1.0" style="width:100%" />
+                </div>
+                <div class="field">
+                  <label class="exp-label-row"><i data-lucide="blend"></i><span data-i18n="lblLogoOpacity">Opacity:</span> <strong id="lblLogoOpacityVal">85%</strong></label>
+                  <input id="rngLogoOpacity" type="range" min="0.2" max="1.0" step="0.05" value="0.85" style="width:100%" />
+                </div>
+              </div>
+            </div>
+
+            <div id="tfont-karaoke" class="subtab-pane">
+              <!-- KARAOKE SRT / LRC WORD-WIPE LYRICS & SPEED TUNER -->
+              <div id="karaokePanelBox" class="section-title exp-label-row"><i data-lucide="captions" style="color:var(--gold)"></i><span data-i18n="karaokeSecTitle">Karaoke Lyrics & Subtitles</span></div>
+              <label class="toggle-row">
+                <span data-i18n="lblKaraokeEnable">Display Lyrics on Video</span>
+                <input id="chkKaraokeEnable" type="checkbox" checked />
+              </label>
+              <div id="srtDropCard" class="portrait-slot" style="flex-direction:column; align-items:stretch; gap:6px; margin-bottom:8px">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px">
+                  <div id="lblSrtFileName" style="font-size:12px; font-weight:700; color:var(--gold); overflow:hidden; text-overflow:ellipsis; white-space:nowrap">No Lyrics or Subtitle File Loaded</div>
+                  <span id="badgeSrtCount" class="badge-rust" style="display:none">0 lines</span>
+                </div>
+                <div style="display:flex; gap:6px">
+                  <button id="btnPickSrt" type="button" class="btn btn-gold btn-sm" style="flex:1"><i data-lucide="file-up"></i><span data-i18n="btnPickSrt">Import Lyrics / Subtitle File</span></button>
+                  <button id="btnClearSrt" type="button" class="btn btn-danger btn-sm" style="display:none"><i data-lucide="trash-2"></i><span data-i18n="btnClearSrt">Remove</span></button>
+                </div>
+                <div style="font-size:10.5px; color:var(--text-muted)" data-i18n="srtDropHint">Drag and drop an SRT or LRC file here</div>
+              </div>
+
+              <div class="field">
+                <label class="exp-label-row"><i data-lucide="sparkles"></i><span data-i18n="lblKaraokeStyle">Highlight Animation Style</span></label>
+                <select id="selKaraokeStyle">
+                  <option value="goldWipe" data-i18n="kStyleGold">Royal Gold Word Wipe (Single Line)</option>
+                  <option value="duetTwoLine" data-i18n="kStyleTwoLine">🎤 Classic 2-Line KTV Karaoke</option>
+                  <option value="pinkRoseWipe" data-i18n="kStyleRose">🌸 Rose Gold Word Wipe</option>
+                  <option value="emeraldJade" data-i18n="kStyleEmerald">💚 Emerald Jade Wipe</option>
+                  <option value="sapphireBlue" data-i18n="kStyleSapphire">💙 Sapphire Royal Blue</option>
+                  <option value="rubyCrimson" data-i18n="kStyleRuby">❤️ Ruby Crimson Glow</option>
+                  <option value="violetAmethyst" data-i18n="kStyleViolet">💜 Amethyst Violet</option>
+                  <option value="sunsetAmber" data-i18n="kStyleSunset">🧡 Sunset Amber Gold</option>
+                  <option value="silverIce" data-i18n="kStyleSilver">🤍 Silver Ice Crystal</option>
+                  <option value="neonCyan" data-i18n="kStyleNeon">⚡ Neon Cyan KTV</option>
+                  <option value="champagnePearl" data-i18n="kStyleChampagne">🥂 Champagne Pearl</option>
+                  <option value="duetGoldPink" data-i18n="kStyleDuetGP">🎭 2-Line Gold & Pink Duet</option>
+                  <option value="rainbowFestival" data-i18n="kStyleRainbow">🌈 Rainbow Festival</option>
+                </select>
+              </div>
+
+              <!-- SPEED & SYNC CONTROLS -->
+              <div class="field" style="margin-bottom:6px">
+                <label style="display:flex; justify-content:space-between; align-items:center">
+                  <span class="exp-label-row"><i data-lucide="zap"></i><span data-i18n="lblKaraokeWipeSpeed">Highlight Animation Speed</span></span>
+                  <strong id="lblKaraokeWipeVal" style="color:var(--gold)">1.00x (Normal)</strong>
+                </label>
+                <input id="rngKaraokeWipeSpeed" type="range" min="0.4" max="2.2" step="0.05" value="1.0" style="width:100%" />
+              </div>
+
+              <div class="field" style="margin-bottom:6px">
+                <label style="display:flex; justify-content:space-between; align-items:center">
+                  <span class="exp-label-row"><i data-lucide="timer"></i><span data-i18n="lblKaraokeOffset">Lyrics Sync Offset</span></span>
+                  <strong id="lblKaraokeOffsetVal" style="color:var(--gold)">0.0s</strong>
+                </label>
+                <input id="rngKaraokeOffset" type="range" min="-8" max="8" step="0.1" value="0" style="width:100%" />
+                <div style="display:flex; gap:4px; margin-top:4px">
+                  <button type="button" class="btn btn-sm k-nudge-btn" data-knudge="-0.5" style="flex:1; padding:3px 4px; font-size:10.5px">-0.5s</button>
+                  <button type="button" class="btn btn-sm k-nudge-btn" data-knudge="-0.1" style="flex:1; padding:3px 4px; font-size:10.5px">-0.1s</button>
+                  <button type="button" id="btnResetKaraokeSync" class="btn btn-sm" style="flex:1; padding:3px 4px; font-size:10.5px">0.0s</button>
+                  <button type="button" class="btn btn-sm k-nudge-btn" data-knudge="0.1" style="flex:1; padding:3px 4px; font-size:10.5px">+0.1s</button>
+                  <button type="button" class="btn btn-sm k-nudge-btn" data-knudge="0.5" style="flex:1; padding:3px 4px; font-size:10.5px">+0.5s</button>
+                </div>
+              </div>
+
+              <div class="row-2">
+                <div class="field">
+                  <label class="exp-label-row"><i data-lucide="clock"></i><span data-i18n="lblKaraokeTempo">Lyrics Timing Scale</span> <strong id="lblKaraokeTempoVal">1.00x</strong></label>
+                  <input id="rngKaraokeTempo" type="range" min="0.80" max="1.20" step="0.01" value="1.0" style="width:100%" />
+                </div>
+                <div class="field">
+                  <label class="exp-label-row"><i data-lucide="case-sensitive"></i><span data-i18n="lblKaraokeFontSize">Lyrics Font Size</span> <strong id="lblKaraokeSizeVal">100%</strong></label>
+                  <input id="rngKaraokeSize" type="range" min="0.7" max="1.45" step="0.05" value="1.0" style="width:100%" />
+                </div>
+              </div>
+
+              <div class="row-2" style="margin-bottom:6px">
+                <label class="toggle-row" style="margin-bottom:0">
+                  <span class="exp-toggle-label"><i data-lucide="square"></i><span data-i18n="lblKaraokeShowBg">Show Text Background</span></span>
+                  <input id="chkKaraokeShowBg" type="checkbox" checked />
+                </label>
+                <label class="toggle-row" style="margin-bottom:0">
+                  <span class="exp-toggle-label"><i data-lucide="type-outline"></i><span data-i18n="lblKaraokeShowBorder">Show Text Outline</span></span>
+                  <input id="chkKaraokeShowBorder" type="checkbox" checked />
+                </label>
+              </div>
+
+              <label class="toggle-row">
+                <span class="exp-toggle-label"><i data-lucide="eye-off"></i><span data-i18n="lblKaraokeHideQuote">Hide Auto Quotes During Karaoke</span></span>
+                <input id="chkKaraokeHideQuote" type="checkbox" checked />
+              </label>
+
+              <details id="karaokeLinesDetails" class="particle-tune-box" style="margin-top:6px">
+                <summary class="exp-label-row"><i data-lucide="list-edit"></i><span data-i18n="lblKaraokeEditLines">Edit Lyrics & Subtitle Timing</span></summary>
+                <div id="karaokeCueList" class="karaoke-cue-list"></div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER STAGE + TIMELINE -->
+      <main class="stage-col">
+        <div id="previewStageWrap" class="preview-wrap">
+          <div id="previewFrame" class="preview-frame">
+            <canvas id="previewCanvas" width="1920" height="1080"></canvas>
+          </div>
+          <button id="btnExitFullscreen" type="button" class="fs-exit-btn" title="Exit Fullscreen (Esc)">✕ បិទពេញអេក្រង់ (Esc)</button>
+        </div>
+
+        <div class="transport">
+          <div class="transport-row">
+            <button id="btnPlay" class="btn btn-gold" style="min-width:110px"><i data-lucide="play"></i><span>Preview</span></button>
+            <input id="scrubber" class="scrubber" type="range" min="0" max="60" step="0.05" value="0" />
+            <div id="timecode" class="timecode">00:00 / 01:00</div>
+            <button id="btnSnapCover" type="button" class="btn btn-sm" data-i18n-title="snapCoverTitle" title="Capture Frame"><i data-lucide="camera"></i><span data-i18n="btnSnapCover">Capture Frame</span></button>
+            <button id="btnFullscreen" type="button" class="btn btn-sm" data-i18n-title="fullscreenTitle" title="Full Screen (F11)"><i data-lucide="maximize"></i><span data-i18n="btnFullscreen">Full Screen</span></button>
+          </div>
+        </div>
+
+        <!-- VERTICAL RESIZE SPLITTER BETWEEN PREVIEW & TIMELINE -->
+        <div id="timelineSplitter" class="timeline-splitter" title="↕ Drag to resize Preview / Timeline"></div>
+
+        <!-- COMPLETE MULTI-TRACK TIMELINE -->
+        <section class="timeline">
+          <div class="timeline-head">
+            <div class="timeline-tools">
+              <strong class="timeline-title" style="color:var(--gold)"><i data-lucide="film"></i><span>Timeline</span></strong>
+              <button id="btnTlAddFolder" class="btn btn-sm"><i data-lucide="folder-plus"></i><span data-i18n="addFolder">Import Folder</span></button>
+              <button id="btnTlAddPhotos" class="btn btn-sm"><i data-lucide="images"></i><span data-i18n="tlAddPhotos">Import Media</span></button>
+              <button id="btnTlAddMusic" class="btn btn-sm"><i data-lucide="music-2"></i><span data-i18n="tlAddMusic">Add Audio</span></button>
+              <button id="btnTlAddSrt" class="btn btn-sm" title="Import .SRT / .LRC Subtitles"><i data-lucide="captions"></i><span data-i18n="tlAddSrt">Import Subtitles</span></button>
+              <button id="btnFitSong" class="btn btn-sm" title="Sync scene durations to music"><i data-lucide="audio-waveform"></i><span data-i18n="btnFitSong">Sync to Music</span></button>
+              <button id="btnBeatSync" class="btn btn-sm" data-i18n-title="beatSyncTitle" title="Detect BPM & sync cuts to beats"><i data-lucide="audio-lines"></i><span data-i18n="btnBeatSync">Beat Detection</span></button>
+              <span id="badgeBpm" class="badge-rust" style="display:none"><i data-lucide="activity"></i><span id="badgeBpmText">-- BPM</span></span>
+              <div class="music-vol" title="Volume">
+                <i data-lucide="volume-2"></i>
+                <input id="rngVolume" type="range" min="0" max="1" step="0.05" value="0.9" />
+              </div>
+              <i data-lucide="zoom-in" style="margin-left:2px; color:var(--text-muted)"></i>
+              <input id="rngTlZoom" type="range" min="1" max="3" step="0.25" value="1" style="width:68px; accent-color:var(--gold)" />
+            </div>
+            <span id="timelineSummary">7 Scenes · 00:51</span>
+          </div>
+          <div id="tracksViewport" class="tracks-viewport">
+            <div id="tracksInner" class="tracks-inner">
+              <div id="playhead" class="playhead">
+                <div id="playheadHandle" class="playhead-handle" title="⟷ Drag Playhead"></div>
+              </div>
+              <div id="timeRuler" class="time-ruler"></div>
+              <div class="track-row">
+                <div class="track-label track-lbl-v2"><i data-lucide="clapperboard"></i><span data-i18n="trackV2">V2 · Scene</span></div>
+                <div id="v2Track" class="track-clips"></div>
+              </div>
+              <div class="track-row">
+                <div class="track-label track-lbl-v1"><i data-lucide="video"></i><span data-i18n="trackV1">V1 · Main Video</span></div>
+                <div id="v1Track" class="track-clips"></div>
+              </div>
+              <div id="v3Row" class="track-row">
+                <div class="track-label track-lbl-v3"><i data-lucide="layers"></i><span data-i18n="trackV3">V3 · Overlay</span></div>
+                <div id="v3Track" class="v3-track"></div>
+              </div>
+              <div id="t1Row" class="track-row">
+                <div class="track-label track-lbl-t1"><i data-lucide="subtitles"></i><span data-i18n="trackT1">T1 · Subtitles</span></div>
+                <div id="t1Track" class="t1-track"></div>
+              </div>
+              <div class="track-row">
+                <div class="track-label track-lbl-a1"><i data-lucide="audio-waveform"></i><span data-i18n="trackA1">A1 · Music</span></div>
+                <div id="a1Wrap" class="a1-wrap">
+                  <div id="a1Label" class="a1-label"></div>
+                  <canvas id="waveformCanvas" width="1200" height="34"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- EXPORT VIDEO MODAL FORM -->
+  <div id="exportModal" class="modal-backdrop">
+    <div class="modal" style="width:520px">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px">
+        <div class="modal-title exp-title-row" style="margin:0"><i data-lucide="clapperboard" class="exp-icon-title"></i><span data-i18n="exportModalTitle">Export Video MP4</span></div>
+        <button id="btnCloseExport" class="btn btn-sm btn-icon" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label class="exp-label-row"><i data-lucide="monitor"></i><span data-i18n="lblRes">គុណភាព (Resolution)</span></label>
+          <select id="expRes">
+            <option value="2160">4K Ultra HD (3840×2160)</option>
+            <option value="1080" selected>1080p Full HD (1920×1080)</option>
+            <option value="720">720p HD (1280×720)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="exp-label-row"><i data-lucide="gauge"></i><span data-i18n="lblFps">Framerate (FPS)</span></label>
+          <select id="expFps">
+            <option value="30" data-i18n="optFps30">30 FPS (រលូន & លឿន)</option>
+            <option value="60" data-i18n="optFps60">60 FPS (រលូនខ្លាំង)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label class="exp-label-row"><i data-lucide="sliders-horizontal"></i><span data-i18n="lblQuality">កម្រិតច្បាស់ (Quality)</span></label>
+          <select id="expQuality">
+            <option value="0.95" data-i18n="optQualHigh">ខ្ពស់បំផុត (High)</option>
+            <option value="0.90" selected data-i18n="optQualBal">ស្តង់ដារ (Balanced)</option>
+            <option value="0.82" data-i18n="optQualFast">ទំហំតូច (Fast/Compact)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="exp-label-row"><i data-lucide="file-video"></i><span data-i18n="lblFormat">ប្រភេទឯកសារ (Format)</span></label>
+          <select id="expFormat">
+            <option value="mp4">MP4 (H.264 + AAC)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label class="exp-label-row"><i data-lucide="folder-open"></i><span data-i18n="lblExpFolder">ទីតាំងរក្សាទុក (Output Folder)</span></label>
+          <div style="display:flex; gap:6px">
+            <input id="expOutDir" type="text" readonly style="flex:1; font-size:11.5px" />
+            <button id="btnPickExportDir" type="button" class="btn btn-sm"><i data-lucide="folder-open"></i><span data-i18n="btnPickExpDir">រើស Folder</span></button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="exp-label-row"><i data-lucide="file-pen-line"></i><span data-i18n="lblExpFileName">ឈ្មោះឯកសារ (File Name)</span></label>
+          <input id="expFileName" type="text" value="Mongkol_Wedding.mp4" style="font-size:12px" />
+        </div>
+      </div>
+
+      <label class="toggle-row">
+        <span class="exp-toggle-label"><i data-lucide="zap" class="exp-icon-gpu"></i><span data-i18n="lblHwAccel">បើក GPU Acceleration (NVENC / VideoToolbox)</span></span>
+        <input id="expHwAccel" type="checkbox" checked />
+      </label>
+      <label class="toggle-row">
+        <span class="exp-toggle-label"><i data-lucide="music-2" class="exp-icon-music"></i><span data-i18n="lblIncludeAudio">បញ្ចូលចម្រៀងផ្ទៃខាងក្រោយ (Include Music)</span></span>
+        <input id="expIncludeAudio" type="checkbox" checked />
+      </label>
+      <label class="toggle-row">
+        <span class="exp-toggle-label"><i data-lucide="volume-2" class="exp-icon-audio"></i><span data-i18n="lblTurboAudio">តភ្លេង Loop រលូន & Normalize សំឡេងស្វ័យប្រវត្តិ</span></span>
+        <input id="expTurboAudio" type="checkbox" checked />
+      </label>
+
+      <div id="exportSummaryBox" class="exp-summary-row" style="font-size:12px; color:var(--text-muted); padding:8px 10px; background:var(--bg-input); border-radius:8px; border:1px solid var(--border); margin-bottom:10px">
+        00:51 • Built-in Wedding Music
+      </div>
+
+      <div class="progress-track" style="height:12px; margin-bottom:6px">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+      <div id="renderStatus" class="render-status-row is-ready" style="font-size:12px; margin-bottom:4px"><i data-lucide="check-circle-2"></i><span data-i18n="statusReady">រួចរាល់សម្រាប់ Export</span></div>
+      <div id="renderLog" style="font-size:11px; color:var(--text-muted); margin-bottom:10px; min-height:15px"></div>
+
+      <div class="modal-actions" style="margin-top:0">
+        <button id="btnCancelRender" class="btn btn-danger" style="display:none" data-i18n="btnCancel">បោះបង់</button>
+        <div style="flex:1"></div>
+        <button id="btnCancelExportModal" class="btn"><i data-lucide="x"></i><span data-i18n="btnClose">បិទ</span></button>
+        <button id="btnStartExportModal" class="btn btn-gold" style="padding:8px 18px"><i data-lucide="clapperboard"></i><span data-i18n="btnStartRender">ចាប់ផ្ដើម Render MP4</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CROP / FACE ALIGNMENT + VISUAL FRAME GALLERY MODAL -->
+  <div id="cropModal" class="modal-backdrop">
+    <div class="modal crop-modal-wide">
+      <div class="modal-title" data-i18n="cropTitle">🎯 សារ៉េទីតាំងមុខ និង Zoom ក្នុង Frame (អូសរូបដោយផ្ទាល់)</div>
+      <div class="crop-modal-body">
+        <!-- LEFT: REAL 20-FRAME VISUAL THUMBNAIL GALLERY -->
+        <div class="crop-frame-sidebar">
+          <div style="font-size:11.5px; font-weight:700; color:var(--gold); margin-bottom:6px" data-i18n="lblClipFrame">ស៊ុម Frame ឈុតនេះ</div>
+          <div id="cropFrameGrid" class="crop-frame-grid"></div>
+        </div>
+        <!-- RIGHT: LIVE REAL-FRAME CROP CANVAS + ZOOM -->
+        <div class="crop-stage-col">
+          <div id="cropSlotBar" class="replace-slot-bar" style="display:none; margin-bottom:8px">
+            <button id="btnCropSlot1" type="button" class="replace-slot-btn active" data-cropslot="1" data-i18n="slotPhoto1">🖼️ រូបទី ១ (Photo 1)</button>
+            <button id="btnCropSlot2" type="button" class="replace-slot-btn" data-cropslot="2" data-i18n="slotPhoto2">🖼️ រូបទី ២ (Photo 2)</button>
+            <button id="btnCropSlot3" type="button" class="replace-slot-btn" data-cropslot="3" data-i18n="slotPhoto3" style="display:none">🖼️ រូបទី ៣ (Photo 3)</button>
+          </div>
+          <canvas id="cropCanvas" width="800" height="500"></canvas>
+          <div style="margin-top:10px">
+            <label style="font-size:12px; color:var(--text-muted)">Zoom: <strong id="lblCropZoom">1.00x</strong></label>
+            <input id="rngCropZoom" type="range" min="1.0" max="2.4" step="0.02" value="1.0" style="width:100%; accent-color:var(--gold)" />
+          </div>
+          <div class="modal-actions">
+            <div style="display:flex; gap:6px">
+              <button id="btnCropAutoFace" type="button" class="btn" data-i18n="btnAutoFaceCrop">🤖 Auto ចាប់មុខ</button>
+              <button id="btnCropAuto" class="btn" data-i18n="btnAutoCenter">Auto (ចំកណ្តាល)</button>
+            </div>
+            <div style="display:flex; gap:8px">
+              <button id="btnCropCancel" class="btn" data-i18n="btnCancelPlain">Cancel</button>
+              <button id="btnCropSave" class="btn btn-gold" data-i18n="btnSave">រក្សាទុក</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPLACE IMAGE / VIDEO POPUP MODAL (DOUBLE-CLICK TIMELINE OR PREVIEW) -->
+  <div id="replaceMediaModal" class="modal-backdrop">
+    <div class="modal" style="width:540px">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px">
+        <div style="display:flex; align-items:center; gap:8px">
+          <span class="modal-title exp-title-row" style="margin:0"><i data-lucide="image-plus" class="exp-icon-title"></i><span data-i18n="replaceTitle">Replace Media</span></span>
+          <span id="replaceSceneBadge" class="badge-rust">Scene</span>
+        </div>
+        <button id="btnCloseReplace" class="btn btn-sm btn-icon" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+
+      <div id="replaceSlotBar" class="replace-slot-bar" style="display:none">
+        <button id="btnSlotPhoto1" class="replace-slot-btn active" data-slot="1" data-i18n="slotPhoto1">🖼️ រូបទី ១ (Photo 1)</button>
+        <button id="btnSlotPhoto2" class="replace-slot-btn" data-slot="2" data-i18n="slotPhoto2">🖼️ រូបទី ២ (Photo 2)</button>
+        <button id="btnSlotPhoto3" class="replace-slot-btn" data-slot="3" data-i18n="slotPhoto3" style="display:none">🖼️ រូបទី ៣ (Photo 3)</button>
+      </div>
+
+      <div id="replaceDropzone" class="replace-dropzone" title="Click or drag & drop media">
+        <img id="replacePreviewImg" alt="Preview" style="display:none" />
+        <video id="replacePreviewVid" muted loop playsinline autoplay style="display:none"></video>
+        <div id="replaceFileBadge" class="replace-file-badge exp-label-row"><i data-lucide="image"></i><span>Media</span></div>
+      </div>
+      <div class="replace-hint" data-i18n="replaceDropHint">Click or drag and drop a file to replace the current media</div>
+
+      <div style="display:flex; gap:8px; margin-top:8px">
+        <button id="btnBrowseReplaceMedia" class="btn btn-gold" style="flex:1"><i data-lucide="folder-open"></i><span data-i18n="btnBrowseMedia">Browse Media</span></button>
+        <button id="btnReplaceOpenCrop" class="btn"><i data-lucide="crop"></i><span data-i18n="adjustFace">Crop & Transform</span></button>
+      </div>
+
+      <!-- VIDEO CLIP AUDIO & AUTO-DUCKING TOGGLE (SHOWN ONLY FOR VIDEO CLIPS) -->
+      <label id="replaceVideoAudioRow" class="toggle-row" style="margin-top:8px; margin-bottom:0; display:none">
+        <span data-i18n="lblVideoSoundDuck">🔊 បើកសំឡេងវីដេអូដើម + បន្ថយភ្លេង Background ស្វ័យប្រវត្តិ (Auto-Duck)</span>
+        <input id="chkReplaceVideoSound" type="checkbox" />
+      </label>
+
+      <div id="replaceClipExtra" style="margin-top:8px; display:none">
+        <div style="display:grid; grid-template-columns: 0.75fr 1.15fr 1.1fr; gap:8px">
+          <div class="field" style="margin-bottom:0">
+            <label data-i18n="lblClipDuration">រយៈពេលឈុត (វិនាទី)</label>
+            <input id="inReplaceDur" type="number" min="2" max="60" step="0.5" value="7" />
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label data-i18n="lblClipFrame">ស៊ុម Frame ឈុតនេះ</label>
+            <select id="selReplaceFrame"></select>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label data-i18n="lblClipKenBurns">ចលនារូបថត (Ken Burns)</label>
+            <select id="selReplaceKenBurns"></select>
+          </div>
+        </div>
+
+        <!-- CUSTOM CEREMONY / BLESSING QUOTE FOR THIS SCENE -->
+        <div id="replaceQuoteBox" style="margin-top:8px; padding:8px 10px; border-radius:9px; background:var(--bg-elevated); border:1px solid var(--border)">
+          <div class="field" style="margin-bottom:6px">
+            <label data-i18n="lblSceneQuotePreset">✍️ ជ្រើសរើសពិធីមង្គលការ / ពាក្យជូនពរគំរូ (Sample Quotes)</label>
+            <select id="selReplaceQuotePreset"></select>
+          </div>
+          <div class="row-2">
+            <div class="field" style="margin-bottom:0">
+              <label data-i18n="lblSceneQuoteKm">អក្សរឈុតនេះ (ខ្មែរ)</label>
+              <input id="inReplaceQuoteKm" type="text" placeholder="ឧ. ពិធីកាត់សក់បង្កក់សិរី..." />
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label data-i18n="lblSceneQuoteEn">អក្សររងឈុតនេះ (English)</label>
+              <input id="inReplaceQuoteEn" type="text" placeholder="e.g. Royal Hair Cutting Ceremony..." />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btnDeleteReplaceClip" class="btn btn-danger btn-sm" style="display:none"><i data-lucide="trash-2"></i><span data-i18n="btnDeleteClip">Delete Clip</span></button>
+        <div style="flex:1"></div>
+        <button id="btnCancelReplace" class="btn"><i data-lucide="x"></i><span data-i18n="btnCancelPlain">Cancel</span></button>
+        <button id="btnApplyReplace" class="btn btn-gold"><i data-lucide="check"></i><span data-i18n="btnApplyReplace">Apply Changes</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SONG LIBRARY & BASIC AUDIO EDITOR MODAL -->
+  <div id="songLibModal" class="modal-backdrop">
+    <div class="modal songlib-modal">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px">
+        <div class="modal-title exp-title-row" style="margin:0"><i data-lucide="library" class="exp-icon-title"></i><span data-i18n="songLibTitle">Audio Library & Editor</span></div>
+        <div style="display:flex; align-items:center; gap:8px">
+          <button id="btnLibImport" class="btn btn-gold btn-sm"><i data-lucide="file-audio"></i><span data-i18n="btnLibAddSongs">Import Audio</span></button>
+          <button id="btnCloseSongLib" class="btn btn-sm btn-icon" aria-label="Close"><i data-lucide="x"></i></button>
+        </div>
+      </div>
+
+      <div class="songlib-body">
+        <!-- LEFT: STORED SONGS LIST -->
+        <div class="songlib-col">
+          <div class="lib-search-wrap">
+            <i data-lucide="search" class="lib-search-icon"></i>
+            <input id="inLibSearch" type="text" placeholder="Search audio files..." />
+          </div>
+          <div id="songLibList" class="songlib-list"></div>
+          <div style="font-size:11px; color:var(--text-muted); text-align:center" data-i18n="libDropHint">
+            Drag and drop audio files here to import (MP3 · WAV · M4A)
+          </div>
+        </div>
+
+        <!-- RIGHT: AUDIO EDITOR (TRIM, FADE IN/OUT, VOLUME) -->
+        <div class="songlib-col">
+          <div style="display:flex; align-items:center; justify-content:space-between">
+            <strong class="exp-label-row" style="font-size:12.5px; color:var(--gold)"><i data-lucide="audio-waveform" style="color:var(--gold)"></i><span data-i18n="libEditorHeading">Audio Editor</span></strong>
+            <span id="libClipLenBadge" class="badge-rust"><i data-lucide="timer"></i><span id="libClipLenText">00:00</span></span>
+          </div>
+
+          <div class="field" style="margin-bottom:0">
+            <label data-i18n="libSongNameLbl">Output File Name</label>
+            <input id="inEditSongName" type="text" />
+          </div>
+
+          <div id="libWaveWrap" class="lib-wave-wrap">
+            <canvas id="libWaveformCanvas" width="760" height="140"></canvas>
+            <div id="libTrimRegion" class="lib-trim-region"></div>
+            <div id="libHandleStart" class="lib-trim-handle" title="Start"></div>
+            <div id="libHandleEnd" class="lib-trim-handle" title="End"></div>
+            <div id="libPlayhead" class="lib-playhead" style="left:0%"></div>
+          </div>
+          <div style="font-size:11px; color:var(--text-muted); text-align:center" data-i18n="libDragTrimTip">
+            Drag the handles to adjust the audio selection
+          </div>
+
+          <div class="row-2">
+            <div class="field" style="margin-bottom:0">
+              <label data-i18n="libStartLbl">Start Time</label>
+              <input id="inTrimStart" type="number" min="0" step="0.1" value="0" />
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label data-i18n="libEndLbl">End Time</label>
+              <input id="inTrimEnd" type="number" min="1" step="0.1" value="60" />
+            </div>
+          </div>
+
+          <div class="lib-slider-grid">
+            <div class="lib-slider-card">
+              <label><span data-i18n="libFadeInLbl">Fade In:</span> <strong id="lblFadeIn">0.0s</strong></label>
+              <input id="rngFadeIn" type="range" min="0" max="10" step="0.5" value="0" />
+            </div>
+            <div class="lib-slider-card">
+              <label><span data-i18n="libFadeOutLbl">Fade Out:</span> <strong id="lblFadeOut">0.0s</strong></label>
+              <input id="rngFadeOut" type="range" min="0" max="10" step="0.5" value="0" />
+            </div>
+            <div class="lib-slider-card">
+              <label><span data-i18n="libVolLbl">Volume:</span> <strong id="lblEditVol">100%</strong></label>
+              <input id="rngEditVol" type="range" min="0.2" max="2.0" step="0.05" value="1.0" />
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:auto">
+            <button id="btnLibPreviewCut" class="btn btn-sm"><i data-lucide="play"></i><span data-i18n="btnLibPreviewCut">Preview</span></button>
+            <button id="btnLibSaveCopy" class="btn btn-sm"><i data-lucide="save"></i><span data-i18n="btnLibSaveCopy">Save to Library</span></button>
+            <button id="btnLibApplyTimeline" class="btn btn-gold btn-sm" style="flex:1"><i data-lucide="list-plus"></i><span data-i18n="btnLibUseTimeline">Add to Timeline</span></button>
+          </div>
+          <div id="libEditorStatus" style="font-size:11.5px; color:var(--gold); min-height:16px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PER-CUT WEDDING TRANSITION PICKER MODAL (20 MODES + RIGHT-SIDE LIVE PREVIEW) -->
+  <div id="transitionModal" class="modal-backdrop">
+    <div class="modal" style="width:min(940px, 94vw)">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px">
+        <div style="display:flex; align-items:center; gap:8px">
+          <span class="modal-title exp-title-row" style="margin:0"><i data-lucide="sparkles" class="exp-icon-title"></i><span data-i18n="transModalTitle">Wedding Transitions · 20 Presets</span></span>
+          <span id="transCutBadge" class="badge-rust">Editing Cut</span>
+        </div>
+        <button id="btnCloseTransModal" class="btn btn-sm btn-icon" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div class="trans-modal-body">
+        <div id="transGrid" class="trans-grid"></div>
+        <div class="trans-preview-pane">
+          <div id="transPreviewBox" class="trans-preview-box">
+            <canvas id="transPreviewCanvas" width="640" height="360"></canvas>
+          </div>
+          <div id="transPreviewName" class="trans-preview-name exp-label-row" style="justify-content:center"></div>
+          <div class="trans-preview-hint" data-i18n="transHoverHint">ដាក់ Mouse ឬចុចលើម៉ូដណាមួយដើម្បីមើល Live ភ្លាមៗ</div>
+          <div class="field" style="margin:4px 0 0">
+            <label style="display:flex; justify-content:space-between">
+              <span data-i18n="lblTransDur">Transition Duration ·</span>
+              <strong id="lblModalTransDur" style="color:var(--gold)">1.1s</strong>
+            </label>
+            <input id="rngModalTransDur" type="range" min="0.4" max="1.8" step="0.1" value="1.1" style="width:100%; accent-color:var(--gold)" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btnApplyAllTrans" class="btn btn-sm"><i data-lucide="wand-sparkles"></i><span data-i18n="btnApplyAllCuts">Apply to All Transitions</span></button>
+        <div style="flex:1"></div>
+        <button id="btnDoneTransModal" class="btn btn-gold btn-sm"><i data-lucide="check"></i><span data-i18n="btnDone">Done</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- V3 BLANK OVERLAY TRACK MODAL (TEXT / PHOTO / VIDEO + RIGHT-SIDE LIVE PREVIEW) -->
+  <div id="overlayModal" class="modal-backdrop">
+    <div class="modal" style="width:min(920px, 95vw)">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px">
+        <div class="modal-title" style="margin:0" data-i18n="ovModalTitle">✨ បន្ថែម Overlay (អក្សរ / រូប / វីដេអូ)</div>
+        <button id="btnCloseOvModal" class="btn btn-sm btn-icon">✕</button>
+      </div>
+
+      <div class="ov-modal-body">
+        <div class="ov-controls-pane">
+          <div class="ov-type-tabs">
+            <button type="button" class="ov-type-btn active" data-ov-type="text" data-i18n="ovTypeText">📝 អក្សរ (Text)</button>
+            <button type="button" class="ov-type-btn" data-ov-type="photo" data-i18n="ovTypePhoto">🖼️ រូបភាព (Photo)</button>
+            <button type="button" class="ov-type-btn" data-ov-type="video" data-i18n="ovTypeVideo">🎬 វីដេអូ (Video)</button>
+          </div>
+
+          <div class="row-2" style="margin-top:10px">
+            <div class="field">
+              <label data-i18n="ovStartSec">នាទីចាប់ផ្តើម (វិនាទី)</label>
+              <input id="ovStart" type="number" min="0" step="0.1" value="0" />
+            </div>
+            <div class="field">
+              <label data-i18n="ovDurationSec">រយៈពេលបង្ហាញ (វិនាទី)</label>
+              <input id="ovDuration" type="number" min="0.5" step="0.5" value="4" />
+            </div>
+          </div>
+
+          <!-- TEXT OPTIONS -->
+          <div id="ovTextPanel">
+            <div class="field">
+              <label data-i18n="ovTextContent">អក្សរត្រូវបង្ហាញ</label>
+              <input id="ovText" type="text" placeholder="ឧ. សូមស្វាគមន៍ភ្ញៀវកិត្តិយស • Welcome" />
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label data-i18n="ovFontPreset">ប្រភេទពុម្ពអក្សរ (Font)</label>
+                <select id="ovFontPreset">
+                  <option value="royal">រាជវាំង • Khmer Muol</option>
+                  <option value="pali">ប្រពៃណី • MuolPali</option>
+                  <option value="modern">ទំនើប • Battambang</option>
+                  <option value="classic">បុរាណ • Bokor</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="ovTextStyle">ស្ទាយពណ៌អក្សរ (Style)</label>
+                <select id="ovTextStyle">
+                  <option value="gold" data-i18n="optGold">មាស 3D (Royal Gold)</option>
+                  <option value="silver" data-i18n="optSilver">ប្រាក់ភ្លឺ (Silver Moon)</option>
+                  <option value="rose" data-i18n="optRose">មាសស៊ីជម្ពូ (Rose Gold)</option>
+                  <option value="white" data-i18n="ovStyleWhite">សមានគែមខ្មៅ (Classic White)</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label style="display:flex; justify-content:space-between">
+                <span data-i18n="ovFontSize">ទំហំអក្សរ</span>
+                <strong id="lblOvFontSize" style="color:var(--gold)">52px</strong>
+              </label>
+              <input id="ovFontSize" type="range" min="24" max="120" step="2" value="52" style="width:100%; accent-color:var(--gold)" />
+            </div>
+          </div>
+
+          <!-- MEDIA (PHOTO / VIDEO) OPTIONS -->
+          <div id="ovMediaPanel" style="display:none">
+            <div class="field">
+              <label data-i18n="ovMediaPick">ជ្រើសរើសរូបភាព ឬ វីដេអូ</label>
+              <div id="ovMediaDrop" class="ov-media-drop">
+                <div id="ovMediaPreviewText" data-i18n="ovMediaDropHint">ចុច ឬអូសរូបភាព / វីដេអូ ទម្លាក់ទីនេះ</div>
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label data-i18n="ovFrameStyle">ស៊ុមរូប/វីដេអូ (Frame)</label>
+                <select id="ovFrame"></select>
+              </div>
+              <div class="field">
+                <label style="display:flex; justify-content:space-between">
+                  <span data-i18n="ovScale">ទំហំបង្ហាញ (Scale)</span>
+                  <strong id="lblOvScale" style="color:var(--gold)">34%</strong>
+                </label>
+                <input id="ovScale" type="range" min="15" max="85" step="1" value="34" style="width:100%; accent-color:var(--gold)" />
+              </div>
+            </div>
+          </div>
+
+          <!-- COMMON: EFFECT & POSITION -->
+          <div class="row-2">
+            <div class="field">
+              <label data-i18n="ovEffect">ចលនាចូល & ចេញ (Effect)</label>
+              <select id="ovEffect">
+                <option value="fade" data-i18n="ovEffFade">រលាយចូល-ចេញ (Fade)</option>
+                <option value="pop" data-i18n="ovEffPop">លោតផ្ទុះស្រាល (Pop)</option>
+                <option value="slideUp" data-i18n="ovEffSlideUp">រុញឡើងលើ (Slide Up)</option>
+                <option value="slideDown" data-i18n="ovEffSlideDown">រុញចុះក្រោម (Slide Down)</option>
+                <option value="zoom" data-i18n="ovEffZoom">ពង្រីក-បង្រួម (Zoom)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label data-i18n="ovPosition">ទីតាំងលើអេក្រង់ (Position)</label>
+              <select id="ovPosPreset">
+                <option value="50,50" data-i18n="ovPosCenter">កណ្តាល</option>
+                <option value="50,18" data-i18n="ovPosTop">លើកណ្តាល</option>
+                <option value="50,80" data-i18n="ovPosBottom">ក្រោមកណ្តាល</option>
+                <option value="20,22" data-i18n="ovPosTopLeft">លើឆ្វេង</option>
+                <option value="80,22" data-i18n="ovPosTopRight">លើស្តាំ</option>
+                <option value="20,78" data-i18n="ovPosBotLeft">ក្រោមឆ្វេង</option>
+                <option value="80,78" data-i18n="ovPosBotRight">ក្រោមស្តាំ</option>
+                <option value="custom">✋ Custom (Drag Preview)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="ov-preview-pane">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px">
+            <span style="font-size:11px; color:var(--text-muted)">🎬 Live Overlay Preview</span>
+            <div class="ov-ratio-switch">
+              <button type="button" class="ov-ratio-btn active" data-ov-ratio="16:9">16:9</button>
+              <button type="button" class="ov-ratio-btn" data-ov-ratio="9:16">9:16</button>
+            </div>
+          </div>
+          <div id="ovPreviewBox" class="ov-preview-box">
+            <canvas id="ovPreviewCanvas" width="1280" height="720"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btnDeleteOv" type="button" class="btn btn-sm" style="display:none; color:#ff9f9f; border-color:rgba(255,107,107,0.4)" data-i18n="ovDelete">🗑️ លុបចេញ</button>
+        <div style="flex:1"></div>
+        <button id="btnCancelOv" type="button" class="btn btn-sm" data-i18n="btnCancelPlain">Cancel</button>
+        <button id="btnSaveOv" type="button" class="btn btn-gold btn-sm" data-i18n="ovSave">✅ រក្សាទុក Overlay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LUXURY DARK-GOLD CONFIRM / ALERT DIALOG MODAL -->
+  <div id="studioDialogModal" class="modal-backdrop">
+    <div class="modal studio-dialog-card">
+      <div class="studio-dialog-head">
+        <div class="studio-dialog-icon" id="studioDialogIcon">📄</div>
+        <div class="studio-dialog-title" id="studioDialogTitle">Mongkol Studio</div>
+        <button id="btnCloseStudioDialog" type="button" class="btn btn-sm btn-icon">✕</button>
+      </div>
+      <div class="studio-dialog-msg" id="studioDialogMsg"></div>
+      <div class="modal-actions" style="margin-top:16px">
+        <button id="btnStudioDialogCancel" type="button" class="btn btn-sm" data-i18n="btnCancelPlain">Cancel</button>
+        <button id="btnStudioDialogOk" type="button" class="btn btn-gold btn-sm">យល់ព្រម (OK)</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="bgAudio" loop></audio>
+  <audio id="libPreviewAudio"></audio>
+  <script src="./vendor/lucide.min.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

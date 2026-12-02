@@ -1,0 +1,11 @@
+{
+  "name": "photoslide-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node -e \"delete process.env.ELECTRON_RUN_AS_NODE; require('child_process').spawnSync('npm', ['start'], { cwd: 'mongkol-studio', stdio: 'inherit', shell: true });\"",
+    "dev": "node -e \"delete process.env.ELECTRON_RUN_AS_NODE; require('child_process').spawnSync('npm', ['run', 'dev'], { cwd: 'mongkol-studio', stdio: 'inherit', shell: true });\"",
+    "build:win": "npm --prefix mongkol-studio run build:win",
+    "build:mac": "npm --prefix mongkol-studio run build:mac"
+  }
+}
