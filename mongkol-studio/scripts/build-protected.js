@@ -177,6 +177,15 @@ async function main() {
     .replace('<script type="module" src="./app.js"></script>', '<script src="./app.min.js"></script>');
   fs.writeFileSync(path.join(OUT, 'src', 'renderer', 'index.html'), html, 'utf8');
 
+  const themeInitSrc = path.join(ROOT, 'src', 'renderer', 'theme-init.js');
+  if (fs.existsSync(themeInitSrc)) {
+    fs.copyFileSync(themeInitSrc, path.join(OUT, 'src', 'renderer', 'theme-init.js'));
+  }
+  const vendorSrc = path.join(ROOT, 'src', 'renderer', 'vendor');
+  if (fs.existsSync(vendorSrc)) {
+    copyDirSync(vendorSrc, path.join(OUT, 'src', 'renderer', 'vendor'));
+  }
+
   // 8. Copy assets + build icons (zero node_modules needed — bytenode is bundled inside boot.js!)
   copyDirSync(path.join(ROOT, 'assets'), path.join(OUT, 'assets'));
   copyDirSync(path.join(ROOT, 'build'), path.join(OUT, 'build'));
