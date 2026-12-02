@@ -33,7 +33,8 @@ jobs:
         run: |
           cd "$APP_DIR"
           mkdir -p resources-bin
-          npx -y --package=ffmpeg-static node -e "const fs=require('fs'), p=require('ffmpeg-static'); fs.copyFileSync(p, 'resources-bin/ffmpeg');"
+          npm install --no-save ffmpeg-static
+          node -e "const fs=require('fs'), p=require('ffmpeg-static'); if(!p || !fs.existsSync(p)) throw new Error('ffmpeg-static missing'); fs.copyFileSync(p, 'resources-bin/ffmpeg');"
           chmod +x resources-bin/ffmpeg
           ./resources-bin/ffmpeg -version | head -n 1
 
@@ -78,7 +79,8 @@ jobs:
           Set-Location $env:APP_DIR
           New-Item -ItemType Directory -Force -Path resources-bin | Out-Null
           if (-not (Test-Path "resources-bin\ffmpeg.exe")) {
-            npx -y --package=ffmpeg-static node -e "const fs=require('fs'), p=require('ffmpeg-static'); fs.copyFileSync(p, 'resources-bin/ffmpeg.exe');"
+            npm install --no-save ffmpeg-static
+            node -e "const fs=require('fs'), p=require('ffmpeg-static'); if(!p || !fs.existsSync(p)) throw new Error('ffmpeg-static missing'); fs.copyFileSync(p, 'resources-bin/ffmpeg.exe');"
           }
 
       - name: Build Windows EXE
