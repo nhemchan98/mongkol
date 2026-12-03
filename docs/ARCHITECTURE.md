@@ -6,20 +6,20 @@ This document describes the architecture visible in the current repository sourc
 
 ```mermaid
 flowchart TB
-  UI["Renderer UI\nHTML · CSS · JavaScript"]
-  PRELOAD["Preload bridge\ncontextBridge"]
-  MAIN["Electron main process\nwindow · dialogs · files · IPC"]
-  SECURITY["Security manager\nstore · environment · license lease"]
-  TURBO["Turbo bridge\naudio · color · project pack"]
-  RUST["Rust render core\nframe pipe · encoder selection"]
-  FFMPEG["FFmpeg\nH.264 encode · audio mux"]
-  FS[("Local files\nsettings · media · project · output")]
+  UI["Renderer UI<br/>HTML, CSS, JavaScript"]
+  PRELOAD["Preload bridge<br/>contextBridge"]
+  MAIN["Electron main process<br/>Window, dialogs, files, IPC"]
+  SECURITY["Security manager<br/>Encrypted store, version and lease checks"]
+  TURBO["Turbo bridge<br/>Audio, color and project-pack helpers"]
+  RUST["Rust render core<br/>Frame input and encoder selection"]
+  FFMPEG["FFmpeg<br/>Video encoding and audio muxing"]
+  FS[("Local files<br/>Settings, media, projects and exports")]
 
-  UI <-->|"allow-listed API"| PRELOAD
+  UI <-->|"Allow-listed API"| PRELOAD
   PRELOAD <-->|"IPC"| MAIN
   MAIN --> SECURITY
   MAIN --> TURBO
-  MAIN -->|"spawn + framed stdin"| RUST
+  MAIN -->|"Spawn process and stream frames"| RUST
   RUST -->|"FFmpeg process"| FFMPEG
   MAIN <--> FS
   TURBO <--> FS
