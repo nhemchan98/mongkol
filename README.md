@@ -72,9 +72,11 @@ npm run build:mac
 
 Builds the macOS DMG and ZIP packages. See the [application README](./mongkol-studio/README.md) for application-specific build notes.
 
-## Project documentation
+## Documentation
 
-- [Mongkol Studio application README](./mongkol-studio/README.md)
+- [Application README](./mongkol-studio/README.md)
+- [Architecture Overview](./docs/ARCHITECTURE.md)
+- [Build Guide](./docs/BUILDING.md)
 - [Portfolio](https://nhemchan98.github.io)
 
 ## License
